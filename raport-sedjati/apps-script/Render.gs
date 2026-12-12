@@ -3,12 +3,17 @@
  *
  * File ini SENGAJA tidak memakai API Apps Script apa pun, sehingga kode yang
  * sama dipakai di tiga tempat:
- *   1. server (Code.gs) untuk membuat PDF,
- *   2. browser tutor untuk pratinjau langsung (dikirim lewat Index.html),
+ *   1. browser tutor: pratinjau langsung + pembuatan PDF,
+ *   2. dialog admin di Sheets: membuat ulang PDF,
  *   3. alat pratinjau di komputer (tools/build-preview.js).
  *
- * Untuk mengubah indikator / keterangan bintang, cukup ubah PROGRAMS atau
- * STAR_LABELS di bawah ini.
+ * Untuk mengubah indikator / arti bintang, cukup ubah PROGRAMS atau STAR_LABELS.
+ *
+ * Tata letak mengikuti gambar latar (desain A4, 794 x 1123 px):
+ *   - kotak "Identitas Ananda" sudah tergambar di latar (y 296–418),
+ *   - area kosong di tengah (y 432–945) dipakai untuk isi raport,
+ *   - halaman 2 memakai latar yang sama; kartu putih menutup kotak identitas.
+ * Jika posisi di gambar latar baru berbeda, ubah angka di LAYOUT.
  */
 
 function raportLib_() {
@@ -68,6 +73,16 @@ function raportLib_() {
       hint: 'Pesan pribadi tutor untuk ananda dan orang tua.' }
   ];
 
+  var LAYOUT = {
+    W: 794, H: 1123,
+    identitas: { left: 58, top: 330, width: 684, height: 82 },   // di dalam kotak identitas pada latar
+    kartu1: { left: 35, top: 432, width: 729, height: 513 },     // halaman 1
+    kartu2: { left: 35, top: 266, width: 729, height: 679 }      // halaman 2 (menutup kotak identitas)
+  };
+
+  var GREEN = '#2E7D32', GREEN_DARK = '#1B5E20', GREEN_LINE = '#9CCC65', GREEN_SOFT = '#EEF7E4';
+  var YELLOW = '#FBD54A';
+
   var BULAN = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus',
     'September', 'Oktober', 'November', 'Desember'];
 
@@ -87,7 +102,7 @@ function raportLib_() {
 
   function para(s) {
     var t = String(s == null ? '' : s).trim();
-    return t ? esc(t).replace(/\r?\n/g, '<br>') : '<span style="color:#9CA3AF">&ndash;</span>';
+    return t ? esc(t).replace(/\r?\n/g, '<br>') : '<span class="empty">&ndash;</span>';
   }
 
   function formatTanggal(iso) {
@@ -99,167 +114,189 @@ function raportLib_() {
   function stars(n, size) {
     var out = '';
     for (var i = 1; i <= 5; i++) {
-      out += '<span style="color:' + (i <= n ? '#F59E0B' : '#E5E7EB') + ';font-size:' + size +
-        'px;line-height:1;">&#9733;</span>';
+      out += '<span style="color:' + (i <= n ? '#F5A623' : '#E3E6DD') + ';font-size:' + size + 'px;">&#9733;</span>';
     }
     return out;
   }
 
+  function box(o) {
+    return 'left:' + o.left + 'px;top:' + o.top + 'px;width:' + o.width + 'px;height:' + o.height + 'px;';
+  }
+
   /**
-   * data: { program, nama, level, tutor, periode, tanggal (yyyy-mm-dd), hadir, totalPertemuan,
+   * data: { program, nama, level, tutor, periode, tanggal (yyyy-mm-dd),
    *         nilai: [{ nama?, bintang, ket }], kekuatan, perkembangan, fokus, catatan, raportId? }
-   * settings: { nama_lembaga, alamat, kota, logo_src, nama_penanggung_jawab, jabatan_penanggung_jawab }
-   * Return: dokumen HTML lengkap. Tata letak memakai tabel (bukan flex/grid)
-   * karena konverter PDF Apps Script hanya mendukung CSS dasar.
+   * settings: { background_src, kota, nama_penanggung_jawab, jabatan_penanggung_jawab, nama_lembaga }
+   * Return: dokumen HTML dengan dua elemen .page (masing-masing satu halaman A4).
    */
   function render(data, settings) {
     data = data || {};
     settings = settings || {};
     var prog = findProgram(data.program) || PROGRAMS[0];
-    var c = prog.color, soft = prog.soft;
-    var lembaga = settings.nama_lembaga || 'Taman Belajar Sedjati';
     var nilai = data.nilai || [];
+    var bg = settings.background_src
+      ? 'background-image:url(\'' + String(settings.background_src).replace(/'/g, '%27') + '\');'
+      : '';
 
-    var logo = settings.logo_src
-      ? '<img src="' + esc(settings.logo_src) + '" style="width:64px;height:64px;" alt="">'
-      : '<table cellspacing="0" cellpadding="0" style="width:64px;height:64px;"><tr>' +
-        '<td style="width:64px;height:64px;background:#15803D;color:#fff;text-align:center;' +
-        'vertical-align:middle;font-weight:bold;font-size:20px;border-radius:14px;">TBS</td></tr></table>';
-
-    var kehadiran = '';
-    if (data.hadir !== '' && data.hadir != null && data.totalPertemuan) {
-      kehadiran = esc(data.hadir) + ' dari ' + esc(data.totalPertemuan) + ' pertemuan';
-    } else if (data.hadir !== '' && data.hadir != null) {
-      kehadiran = esc(data.hadir) + ' pertemuan';
-    }
-
+    // ---------- Halaman 1
     var rows = '';
-    for (var i = 0; i < prog.indikator.length; i++) {
+    var n = prog.indikator.length;
+    var rowH = Math.floor(366 / n);
+    for (var i = 0; i < n; i++) {
       var ind = prog.indikator[i];
       var v = nilai[i] || {};
       var b = Math.max(0, Math.min(5, Number(v.bintang) || 0));
-      var bg = i % 2 ? '#FAFAF9' : '#FFFFFF';
-      rows +=
-        '<tr>' +
-        '<td style="' + cell(bg) + 'width:26px;text-align:center;color:#6B7280;">' + (i + 1) + '</td>' +
-        '<td style="' + cell(bg) + 'width:210px;">' +
-          '<div style="font-weight:bold;color:#111827;">' + esc(v.nama || ind.nama) + '</div>' +
-          '<div style="font-size:9px;color:#6B7280;margin-top:2px;">' + esc(ind.desc) + '</div></td>' +
-        '<td style="' + cell(bg) + 'width:118px;text-align:center;">' +
-          '<div>' + stars(b, 17) + '</div>' +
-          '<div style="font-size:9px;color:' + (b ? c : '#9CA3AF') + ';font-weight:bold;margin-top:3px;">' +
-          (b ? esc(STAR_LABELS[b]) : 'Belum dinilai') + '</div></td>' +
-        '<td style="' + cell(bg) + 'color:#374151;">' + para(v.ket) + '</td>' +
-        '</tr>';
+      rows += '<tr style="height:' + rowH + 'px;background:' + (i % 2 ? '#F7FBF2' : '#FFFFFF') + ';">' +
+        '<td class="c no">' + (i + 1) + '</td>' +
+        '<td class="c ind"><div class="ind-n">' + esc(v.nama || ind.nama) + '</div>' +
+          '<div class="ind-d">' + esc(ind.desc) + '</div></td>' +
+        '<td class="c nilai"><div class="st">' + stars(b, 19) + '</div>' +
+          '<div class="lv' + (b ? '' : ' none') + '">' + (b ? esc(STAR_LABELS[b]) : 'Belum dinilai') + '</div></td>' +
+        '<td class="c ket">' + para(v.ket) + '</td></tr>';
     }
 
     var legend = '';
     for (var s = 1; s <= 5; s++) {
-      legend += '<td style="padding:0 8px 0 0;font-size:8.5px;color:#6B7280;white-space:nowrap;">' +
-        stars(s, 8) + '&nbsp;' + esc(STAR_LABELS[s]) + '</td>';
+      legend += '<span class="lg">' + stars(s, 9) + '&nbsp;' + esc(STAR_LABELS[s]) + '</span>';
     }
 
-    function box(key) {
-      var cat = null;
-      for (var j = 0; j < CATATAN.length; j++) if (CATATAN[j].key === key) cat = CATATAN[j];
-      var pad = (key === 'kekuatan' || key === 'fokus') ? '0 6px 12px 0' : '0 0 12px 6px';
-      return '<td style="width:50%;vertical-align:top;padding:' + pad + ';">' +
-        '<table cellspacing="0" cellpadding="0" style="width:100%;border:1px solid #E5E7EB;border-radius:10px;">' +
-        '<tr><td style="background:' + soft + ';color:' + c + ';font-weight:bold;font-size:11.5px;' +
-        'padding:8px 11px;border-radius:10px 10px 0 0;">' + esc(cat.label) + '</td></tr>' +
-        '<tr><td style="padding:9px 11px 11px 11px;font-size:11px;line-height:1.55;color:#1F2937;height:96px;' +
-        'vertical-align:top;">' + para(data[key]) + '</td></tr></table></td>';
-    }
+    var page1 =
+      '<div class="page" style="' + bg + '">' + (bg ? '' : fallbackHeader(true)) +
+      '<div class="abs identitas" style="' + box(LAYOUT.identitas) + '">' +
+        '<table class="id"><tr>' +
+          '<td class="k">Nama Ananda</td><td class="v big">' + esc(data.nama || '') + '</td>' +
+          '<td class="k">Tutor</td><td class="v">' + esc(data.tutor || '') + '</td></tr>' +
+        '<tr><td class="k">Program</td><td class="v">' + esc(prog.label) +
+          (data.level ? ' &middot; ' + esc(data.level) : '') + '</td>' +
+          '<td class="k">Periode</td><td class="v">' + esc(data.periode || '') + '</td></tr></table>' +
+      '</div>' +
+      '<div class="abs card" style="' + box(LAYOUT.kartu1) + '">' +
+        '<table class="head"><tr><td>' + pill('Penilaian Perkembangan') + '</td>' +
+          '<td style="text-align:right;"><span class="badge">' + esc(prog.label) + '</span></td></tr></table>' +
+        '<table class="nilai-t"><thead><tr>' +
+          '<th style="width:34px;text-align:center;">No</th><th style="width:206px;">Indikator</th>' +
+          '<th style="width:150px;text-align:center;">Penilaian</th><th>Keterangan Tutor</th>' +
+        '</tr></thead><tbody>' + rows + '</tbody></table>' +
+        '<div class="legend">' + legend + '</div>' +
+      '</div></div>';
 
+    // ---------- Halaman 2
+    var boxes = '';
+    for (var r = 0; r < 2; r++) {
+      boxes += '<tr>';
+      for (var c = 0; c < 2; c++) {
+        var cat = CATATAN[r * 2 + c];
+        boxes += '<td style="width:50%;padding:' + (c ? '0 0 12px 6px' : '0 6px 12px 0') + ';vertical-align:top;">' +
+          '<div class="note"><div class="note-h">' + esc(cat.label) + '</div>' +
+          '<div class="note-b">' + para(data[cat.key]) + '</div></div></td>';
+      }
+      boxes += '</tr>';
+    }
     var tempatTanggal = (settings.kota ? esc(settings.kota) + ', ' : '') + formatTanggal(data.tanggal);
     var pj = settings.nama_penanggung_jawab || '';
 
+    var page2 =
+      '<div class="page" style="' + bg + '">' + (bg ? '' : fallbackHeader(false)) +
+      '<div class="abs card card2" style="' + box(LAYOUT.kartu2) + '">' +
+        '<table class="head"><tr><td>' + pill('Catatan Perkembangan') + '</td>' +
+          '<td style="text-align:right;" class="who"><b>' + esc(data.nama || '') + '</b><br>' +
+          esc(prog.label) + (data.periode ? ' &middot; ' + esc(data.periode) : '') + '</td></tr></table>' +
+        '<table class="notes">' + boxes + '</table>' +
+        '<table class="ttd"><tr>' +
+          '<td><div>&nbsp;</div><div>Tutor,</div><div class="sp"></div>' +
+            '<div class="nm">' + esc(data.tutor || '') + '</div></td>' +
+          '<td><div>' + tempatTanggal + '</div><div>' + esc(settings.jabatan_penanggung_jawab || 'Mengetahui,') + '</div>' +
+            '<div class="sp"></div><div class="nm">' + (pj ? esc(pj) : '&nbsp;') + '</div></td>' +
+        '</tr></table>' +
+        '<div class="foot">Penilaian bintang menggambarkan tahap perkembangan ananda, bukan peringkat di kelas.' +
+          (data.raportId ? ' &middot; No. ' + esc(data.raportId) : '') + '</div>' +
+      '</div></div>';
+
     return '<!DOCTYPE html><html lang="id"><head><meta charset="utf-8">' +
       '<title>Raport ' + esc(prog.label) + ' - ' + esc(data.nama || '') + '</title>' +
-      '<style>' +
-      '@page { size: A4; margin: 0; }' +
-      'body { font-family: Arial, Helvetica, sans-serif; font-size: 10.5px; color: #1F2937; margin: 0; padding: 36px 46px 30px; }' +
-      'table { border-collapse: separate; }' +
-      '</style></head><body>' +
-
-      // ---- Kop
-      '<table cellspacing="0" cellpadding="0" style="width:100%;border-bottom:3px solid ' + c + ';">' +
-      '<tr><td style="width:76px;padding:0 0 10px 0;vertical-align:middle;">' + logo + '</td>' +
-      '<td style="vertical-align:middle;padding:0 0 10px 0;">' +
-        '<div style="font-size:17px;font-weight:bold;color:#14532D;letter-spacing:.5px;">' +
-        esc(lembaga.toUpperCase()) + '</div>' +
-        (settings.alamat ? '<div style="font-size:9px;color:#6B7280;margin-top:2px;">' + esc(settings.alamat) + '</div>' : '') +
-        '<div style="font-size:12px;font-weight:bold;color:#1F2937;margin-top:5px;">Laporan Perkembangan Belajar</div></td>' +
-      '<td style="text-align:right;vertical-align:middle;padding:0 0 10px 0;">' +
-        '<span style="display:inline-block;background:' + c + ';color:#fff;font-weight:bold;font-size:11px;' +
-        'padding:6px 12px;border-radius:20px;">' + esc(prog.label) + '</span>' +
-        '<div style="font-size:9.5px;color:#6B7280;margin-top:6px;">' + esc(data.periode || '') + '</div></td></tr></table>' +
-
-      // ---- Identitas
-      '<table cellspacing="0" cellpadding="0" style="width:100%;margin-top:12px;background:#F9FAFB;' +
-      'border:1px solid #E5E7EB;border-radius:10px;"><tr><td style="padding:10px 12px;">' +
-      '<table cellspacing="0" cellpadding="0" style="width:100%;font-size:11px;">' +
-      idRow('Nama Ananda', '<b style="font-size:12px;color:#111827;">' + esc(data.nama || '') + '</b>',
-        'Tutor', esc(data.tutor || '')) +
-      idRow('Program', esc(prog.label) + (data.level ? ' &middot; ' + esc(data.level) : ''),
-        'Kehadiran', kehadiran || '<span style="color:#9CA3AF">&ndash;</span>') +
-      '</table></td></tr></table>' +
-
-      // ---- Penilaian
-      sectionTitle('Penilaian Perkembangan', c) +
-      '<table cellspacing="0" cellpadding="0" style="width:100%;border:1px solid #E5E7EB;border-radius:10px;">' +
-      '<tr>' +
-      head('No', 'center') + head('Indikator', 'left') + head('Penilaian', 'center') + head('Keterangan Tutor', 'left') +
-      '</tr>' + rows + '</table>' +
-      '<table cellspacing="0" cellpadding="0" style="margin-top:6px;"><tr>' + legend + '</tr></table>' +
-
-      // ---- Catatan
-      sectionTitle('Catatan Perkembangan', c) +
-      '<table cellspacing="0" cellpadding="0" style="width:100%;">' +
-      '<tr>' + box('kekuatan') + box('perkembangan') + '</tr>' +
-      '<tr>' + box('fokus') + box('catatan') + '</tr></table>' +
-
-      // ---- Tanda tangan
-      '<table cellspacing="0" cellpadding="0" style="width:100%;margin-top:14px;font-size:11px;"><tr>' +
-      '<td style="width:50%;text-align:center;vertical-align:top;">' +
-        '<div>&nbsp;</div><div>Tutor,</div><div style="height:44px;"></div>' +
-        '<div style="font-weight:bold;text-decoration:underline;">' + esc(data.tutor || '') + '</div></td>' +
-      '<td style="width:50%;text-align:center;vertical-align:top;">' +
-        '<div>' + tempatTanggal + '</div><div>' + esc(settings.jabatan_penanggung_jawab || 'Mengetahui,') + '</div>' +
-        '<div style="height:44px;"></div>' +
-        '<div style="font-weight:bold;text-decoration:underline;">' +
-        (pj ? esc(pj) : '&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;') +
-        '</div></td></tr></table>' +
-
-      '<div style="margin-top:18px;border-top:1px solid #E5E7EB;padding-top:7px;font-size:8.5px;color:#9CA3AF;">' +
-      'Penilaian bintang menggambarkan tahap perkembangan ananda, bukan peringkat di kelas.' +
-      (data.raportId ? ' &middot; No. ' + esc(data.raportId) : '') + '</div>' +
-      '</body></html>';
-
-    function cell(bg) {
-      return 'background:' + bg + ';padding:8px 9px;border-top:1px solid #F3F4F6;vertical-align:middle;font-size:10.5px;';
-    }
-    function head(t, align) {
-      return '<td style="background:' + soft + ';color:' + c + ';font-weight:bold;font-size:10px;' +
-        'padding:8px 9px;text-align:' + align + ';">' + t + '</td>';
-    }
-    function idRow(l1, v1, l2, v2) {
-      var lab = 'color:#6B7280;padding:3px 8px 3px 0;white-space:nowrap;width:80px;';
-      return '<tr><td style="' + lab + '">' + l1 + '</td><td style="padding:3px 16px 3px 0;">' + v1 + '</td>' +
-        '<td style="' + lab + '">' + l2 + '</td><td style="padding:3px 0;">' + v2 + '</td></tr>';
-    }
+      '<style>' + css() + '</style></head><body>' + page1 + page2 + '</body></html>';
   }
 
-  function sectionTitle(t, c) {
-    return '<div style="margin:14px 0 8px 0;font-size:12.5px;font-weight:bold;color:#111827;">' +
-      '<span style="display:inline-block;width:4px;height:12px;background:' + c + ';margin-right:6px;' +
-      'vertical-align:-1px;"></span>' + t + '</div>';
+  function pill(t) {
+    return '<span class="pill"><span class="pill-i">&#9733;</span>' + esc(t) + '</span>';
+  }
+
+  function fallbackHeader(withIdentity) {
+    return '<div class="abs fb-head"><div class="fb-t">Raport Pembelajaran Program Kelas</div>' +
+      '<div class="fb-s">Taman Belajar Sedjati</div></div>' +
+      (withIdentity ? '<div class="abs fb-id" style="' + box({ left: 35, top: 296, width: 729, height: 122 }) + '"></div>' : '');
+  }
+
+  function css() {
+    var L = LAYOUT;
+    return '' +
+      '@page { size: A4; margin: 0; }' +
+      '* { box-sizing: border-box; }' +
+      'html, body { margin: 0; padding: 0; }' +
+      'body { font-family: "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; color: #1F2937; -webkit-print-color-adjust: exact; print-color-adjust: exact; }' +
+      '.page { position: relative; width: ' + L.W + 'px; height: ' + L.H + 'px; overflow: hidden; background-color: #FDFEEB;' +
+        ' background-size: 100% 100%; background-repeat: no-repeat; page-break-after: always; break-after: page; }' +
+      '.page:last-child { page-break-after: auto; break-after: auto; }' +
+      '@media screen { body { background: transparent; } .page { margin: 0 auto 18px; box-shadow: 0 4px 24px rgba(0,0,0,.14); } }' +
+      '.abs { position: absolute; }' +
+      'table { border-collapse: collapse; }' +
+      '.empty { color: #9CA3AF; }' +
+
+      '.identitas table.id { width: 100%; height: 100%; font-size: 12.5px; table-layout: fixed; }' +
+      '.id td { padding: 3px 0; vertical-align: middle; }' +
+      '.id .k { color: #5B6B4E; width: 92px; font-weight: 600; }' +
+      '.id .k + .v { width: 300px; }' +
+      '.id .v { color: #1F2937; font-weight: 700; padding-right: 14px; }' +
+      '.id .v.big { font-size: 15.5px; color: ' + GREEN_DARK + '; font-weight: 800; }' +
+
+      '.card { background: rgba(255,255,255,.93); border: 2px solid ' + GREEN_LINE + '; border-radius: 20px; padding: 16px 18px; }' +
+      'table.head { width: 100%; margin-bottom: 12px; }' +
+      '.pill { display: inline-block; background: ' + GREEN + '; color: #fff; font-weight: 800; font-size: 15px;' +
+        ' padding: 6px 18px 6px 6px; border-radius: 999px; }' +
+      '.pill-i { display: inline-block; width: 24px; height: 24px; line-height: 24px; text-align: center; border-radius: 50%;' +
+        ' background: #fff; color: ' + GREEN + '; font-size: 14px; margin-right: 8px; }' +
+      '.badge { display: inline-block; background: ' + YELLOW + '; color: ' + GREEN_DARK + '; font-weight: 800; font-size: 13px;' +
+        ' padding: 6px 16px; border-radius: 999px; }' +
+      '.who { font-size: 11.5px; color: #4B5563; line-height: 1.4; }' +
+      '.who b { color: ' + GREEN_DARK + '; font-size: 13px; }' +
+
+      'table.nilai-t { width: 100%; border-radius: 12px; overflow: hidden; }' +
+      '.nilai-t th { background: ' + GREEN_SOFT + '; color: ' + GREEN_DARK + '; font-size: 11.5px; font-weight: 800; text-align: left;' +
+        ' padding: 8px 10px; }' +
+      '.nilai-t .c { padding: 6px 10px; vertical-align: middle; border-top: 1px solid #E7F0DC; font-size: 11.5px; }' +
+      '.nilai-t .no { text-align: center; color: #6B7280; font-weight: 700; }' +
+      '.ind-n { font-weight: 800; color: #111827; font-size: 12.5px; }' +
+      '.ind-d { font-size: 9.5px; color: #6B7280; margin-top: 2px; line-height: 1.3; }' +
+      '.nilai .st { text-align: center; line-height: 1; letter-spacing: 1px; }' +
+      '.nilai .lv { text-align: center; font-size: 10px; font-weight: 800; color: ' + GREEN + '; margin-top: 4px; }' +
+      '.nilai .lv.none { color: #9CA3AF; }' +
+      '.nilai-t .ket { color: #374151; line-height: 1.4; }' +
+      '.legend { margin-top: 9px; font-size: 9px; white-space: nowrap; color: #4B5563; text-align: center; }' +
+      '.lg { display: inline-block; margin: 0 3px; white-space: nowrap; }' +
+      '.card2 { background: rgba(255,255,255,.985); }' +
+
+      'table.notes { width: 100%; table-layout: fixed; }' +
+      '.note { border: 1.5px solid #D6E9C1; border-radius: 14px; overflow: hidden; background: #fff; height: 216px; }' +
+      '.note-h { background: ' + GREEN_SOFT + '; color: ' + GREEN_DARK + '; font-weight: 800; font-size: 13px; padding: 8px 12px; }' +
+      '.note-b { padding: 9px 12px; font-size: 12px; line-height: 1.55; color: #1F2937; height: 178px; overflow: hidden; }' +
+
+      'table.ttd { width: 100%; margin-top: 8px; font-size: 12px; text-align: center; }' +
+      '.ttd td { width: 50%; vertical-align: top; }' +
+      '.ttd .sp { height: 46px; }' +
+      '.ttd .nm { font-weight: 800; display: inline-block; min-width: 170px; border-bottom: 1.5px solid #374151; padding-bottom: 2px; }' +
+      '.foot { position: absolute; left: 18px; right: 18px; bottom: 10px; font-size: 9px; color: #9CA3AF; text-align: center; }' +
+
+      '.fb-head { left: 0; right: 0; top: 0; height: 250px; background: ' + GREEN + '; color: #fff; text-align: center; padding-top: 80px; }' +
+      '.fb-t { font-size: 30px; font-weight: 800; }' +
+      '.fb-s { display: inline-block; margin-top: 12px; background: ' + YELLOW + '; color: ' + GREEN_DARK + '; font-weight: 800; font-size: 18px; padding: 6px 22px; border-radius: 999px; }' +
+      '.fb-id { border: 2px solid ' + GREEN_LINE + '; border-radius: 20px; background: rgba(255,255,255,.6); }';
   }
 
   return {
     PROGRAMS: PROGRAMS,
     STAR_LABELS: STAR_LABELS,
     CATATAN: CATATAN,
+    LAYOUT: LAYOUT,
     findProgram: findProgram,
     formatTanggal: formatTanggal,
     render: render

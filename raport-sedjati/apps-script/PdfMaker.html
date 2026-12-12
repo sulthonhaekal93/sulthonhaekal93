@@ -1,0 +1,54 @@
+<!-- Pembuat PDF di browser: raport (HTML dari Render.gs) -> gambar per halaman -> PDF A4.
+     Dipakai oleh Index.html (tutor) dan AdminPdf.html (admin). Konverter PDF bawaan
+     Apps Script tidak mendukung gambar latar, jadi PDF dibuat di sini lalu dikirim ke server. -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script>
+  /** Return Promise<string>: isi PDF dalam base64. */
+  function makeRaportPdf(html) {
+    return new Promise(function (resolve, reject) {
+      if (!window.html2canvas || !window.jspdf) {
+        reject(new Error('Pustaka PDF gagal dimuat. Periksa koneksi internet lalu muat ulang halaman.'));
+        return;
+      }
+      var frame = document.createElement('iframe');
+      frame.setAttribute('aria-hidden', 'true');
+      frame.tabIndex = -1;
+      frame.style.cssText = 'position:fixed;left:-10000px;top:0;width:794px;height:2300px;border:0;visibility:hidden;';
+      frame.onload = function () {
+        var doc = frame.contentDocument;
+        var st = doc.createElement('style');
+        st.textContent = '.page{margin:0 !important;box-shadow:none !important;}';
+        doc.head.appendChild(st);
+        var fontsReady = doc.fonts && doc.fonts.ready ? doc.fonts.ready : Promise.resolve();
+        var timeout = new Promise(function (r) { setTimeout(r, 4000); });
+        Promise.race([fontsReady, timeout])
+          .then(function () { return capture(doc); })
+          .then(function (b64) { frame.remove(); resolve(b64); })
+          .catch(function (e) { frame.remove(); reject(e); });
+      };
+      frame.srcdoc = html;
+      document.body.appendChild(frame);
+    });
+  }
+
+  function capture(doc) {
+    var pages = Array.prototype.slice.call(doc.querySelectorAll('.page'));
+    var pdf = new window.jspdf.jsPDF({ unit: 'mm', format: 'a4', orientation: 'portrait', compress: true });
+    var chain = Promise.resolve();
+    pages.forEach(function (page, i) {
+      chain = chain.then(function () {
+        return window.html2canvas(page, {
+          scale: 2, useCORS: true, logging: false, backgroundColor: '#FDFEEB',
+          width: 794, height: 1123, windowWidth: 794, windowHeight: 1123, scrollX: 0, scrollY: 0
+        }).then(function (canvas) {
+          if (i > 0) pdf.addPage('a4', 'portrait');
+          pdf.addImage(canvas.toDataURL('image/jpeg', 0.88), 'JPEG', 0, 0, 210, 297, undefined, 'FAST');
+        });
+      });
+    });
+    return chain.then(function () {
+      return pdf.output('datauristring').split(',')[1];
+    });
+  }
+</script>

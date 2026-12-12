@@ -56,8 +56,6 @@
   .hint { color: var(--muted); font-size: 12.5px; margin: -2px 0 6px; }
   .count { text-align: right; font-size: 11.5px; color: var(--muted); margin-top: 3px; }
   .count.over { color: var(--red); font-weight: 600; }
-  .inline { display: flex; align-items: center; gap: 8px; }
-  .inline input { width: 90px; }
 
   .ind { border: 1.5px solid var(--line); border-radius: var(--radius-sm); padding: 14px; margin-bottom: 12px; }
   .ind-head { display: flex; justify-content: space-between; gap: 12px; align-items: flex-start; }
@@ -84,6 +82,8 @@
   .btn-primary { background: var(--green); color: #fff; width: 100%; font-size: 15.5px; }
   .btn-primary:hover { background: var(--green-dark); }
   .btn-primary[disabled] { opacity: .6; cursor: wait; }
+  .save-box { margin-top: 4px; }
+  .save-note { text-align: center; color: var(--muted); font-size: 12.5px; margin: 10px 0 0; }
   .btn-ghost { background: var(--green-tint); color: var(--green-dark); }
   .btn-link { background: none; border: 0; color: var(--green-dark); text-decoration: underline; cursor: pointer; padding: 0; font-size: 13px; }
   .notice { border-radius: 12px; padding: 12px 14px; font-size: 13.5px; margin-bottom: 14px; }
@@ -92,13 +92,13 @@
   .notice.info { background: var(--green-tint); }
   .hidden { display: none !important; }
 
-  .preview-col { position: sticky; top: 90px; }
+  .preview-col { position: sticky; top: 90px; max-height: calc(100vh - 110px); overflow-y: auto; }
   .preview-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
   .preview-head b { font-size: 14px; }
   .preview-head span { font-size: 12px; color: var(--muted); }
   .paper-wrap { background: #E7E9E4; border-radius: var(--radius); padding: 18px; overflow: hidden; }
-  .paper { background: #fff; box-shadow: 0 4px 24px rgba(0,0,0,.12); transform-origin: top left; width: 794px; }
-  .paper iframe { width: 794px; height: 1123px; border: 0; display: block; }
+  .paper { transform-origin: top left; width: 794px; }
+  .paper iframe { width: 794px; height: 2282px; border: 0; display: block; }
   .paper-outer { overflow: hidden; }
   .close-preview { display: none; }
 
@@ -109,7 +109,7 @@
 
   @media (max-width: 1100px) {
     .layout { grid-template-columns: 1fr; max-width: 680px; }
-    .preview-col { display: none; position: fixed; inset: 0; z-index: 50; background: rgba(17,24,39,.7); padding: 16px; overflow: auto; top: 0; }
+    .preview-col { display: none; position: fixed; inset: 0; z-index: 50; background: rgba(17,24,39,.7); padding: 16px; overflow: auto; top: 0; max-height: none; }
     .preview-col.open { display: block; }
     .preview-col .preview-head { color: #fff; }
     .preview-col .preview-head span { color: #D1D5DB; }
@@ -180,17 +180,7 @@
             <div class="err">Tanggal wajib diisi.</div>
           </div>
         </div>
-        <div class="field" data-f="hadir">
-          <span class="lbl">Kehadiran <span class="opt">(opsional)</span></span>
-          <div class="inline">
-            <input id="hadir" name="hadir" type="number" min="0" inputmode="numeric" aria-label="Jumlah hadir">
-            <span>hadir dari</span>
-            <input id="totalPertemuan" name="totalPertemuan" type="number" min="0" inputmode="numeric" aria-label="Total pertemuan">
-            <span>pertemuan</span>
-          </div>
-          <div class="err">Jumlah hadir tidak boleh lebih dari total pertemuan.</div>
-        </div>
-      </section>
+</section>
 
       <section class="card">
         <h2><span class="num">2</span>Penilaian indikator</h2>
@@ -205,17 +195,16 @@
         <div id="notes"></div>
       </section>
 
-      <section class="card">
-        <h2><span class="num">4</span>Kirim raport</h2>
-        <p class="sub" id="sendInfo">Raport tersimpan untuk direview admin, lalu PDF langsung terunduh.</p>
-        <div class="field" data-f="kodeTutor">
+      <div class="save-box">
+        <div class="field hidden" data-f="kodeTutor" id="codeField">
           <label for="kodeTutor">Kode tutor</label>
           <input id="kodeTutor" name="kodeTutor" autocomplete="off" autocapitalize="characters" placeholder="Kode dari admin">
           <div class="err">Kode tutor wajib diisi.</div>
         </div>
         <div id="submitError" class="notice error hidden" role="alert"></div>
-        <button class="btn btn-primary" id="submitBtn" type="submit">Simpan &amp; Buat PDF</button>
-      </section>
+        <button class="btn btn-primary" id="submitBtn" type="submit">Simpan Raport</button>
+        <p class="save-note">Raport otomatis tersimpan sebagai PDF di Google Drive admin.</p>
+      </div>
     </form>
 
     <section class="card success hidden" id="success" aria-live="polite">
@@ -223,7 +212,6 @@
       <h2>Raport tersimpan</h2>
       <p class="muted" id="successText"></p>
       <div class="actions">
-        <button type="button" class="btn btn-primary" id="downloadAgain">Unduh PDF</button>
         <button type="button" class="btn btn-ghost" id="nextStudent">Isi raport murid berikutnya</button>
       </div>
     </section>
@@ -241,13 +229,13 @@
 </main>
 
 <script><?!= rendererSource_() ?></script>
+<?!= include_('PdfMaker') ?>
 <script>
 (function () {
   var DRAFT_KEY = 'raportSedjati.draft.v1';
   var CODE_KEY = 'raportSedjati.kodeTutor';
   var settings = { nama_lembaga: 'Taman Belajar Sedjati', limits: { field: 80, ket: 120, catatan: 350 } };
   var state = { program: '', bintang: [] };
-  var lastPdf = null;
   var $ = function (id) { return document.getElementById(id); };
   var form = $('form');
 
@@ -366,7 +354,7 @@
     if (p) p.indikator.forEach(function (_, i) { nilai.push({ bintang: state.bintang[i] || 0, ket: val('k' + i) }); });
     return {
       program: state.program, nama: val('nama'), level: val('level'), tutor: val('tutor'),
-      periode: val('periode'), tanggal: val('tanggal'), hadir: val('hadir'), totalPertemuan: val('totalPertemuan'),
+      periode: val('periode'), tanggal: val('tanggal'),
       nilai: nilai, kekuatan: val('n_kekuatan'), perkembangan: val('n_perkembangan'),
       fokus: val('n_fokus'), catatan: val('n_catatan')
     };
@@ -404,7 +392,7 @@
     if (w <= 0) return;
     var scale = Math.min(1, w / 794);
     $('paper').style.transform = 'scale(' + scale + ')';
-    $('paperOuter').style.height = (1123 * scale) + 'px';
+    $('paperOuter').style.height = (2282 * scale) + 'px';
     $('paperOuter').style.width = (794 * scale) + 'px';
   }
   window.addEventListener('resize', fitPaper);
@@ -428,7 +416,7 @@
     try {
       var d = JSON.parse(localStorage.getItem(DRAFT_KEY) || 'null');
       if (!d || !d.program) return false;
-      ['nama', 'level', 'tutor', 'periode', 'tanggal', 'hadir', 'totalPertemuan'].forEach(function (k) { if (d[k] != null) $(k).value = d[k]; });
+      ['nama', 'level', 'tutor', 'periode', 'tanggal'].forEach(function (k) { if (d[k] != null) $(k).value = d[k]; });
       ['kekuatan', 'perkembangan', 'fokus', 'catatan'].forEach(function (k) { $('n_' + k).value = d[k] || ''; });
       state.bintang = d.bintang || [];
       setProgram(d.program, false);
@@ -444,8 +432,8 @@
   });
 
   function resetStudent(full) {
-    ['nama', 'hadir'].forEach(function (k) { $(k).value = ''; });
-    if (full) ['level', 'totalPertemuan'].forEach(function (k) { $(k).value = ''; });
+    $('nama').value = '';
+    if (full) $('level').value = '';
     ['kekuatan', 'perkembangan', 'fokus', 'catatan'].forEach(function (k) { $('n_' + k).value = ''; });
     state.bintang = [];
     setProgram(state.program || RAPORT.PROGRAMS[0].key, false);
@@ -467,7 +455,6 @@
     mark('tutor', !!d.tutor);
     mark('periode', !!d.periode);
     mark('tanggal', !!d.tanggal);
-    mark('hadir', !(d.hadir !== '' && d.totalPertemuan !== '' && Number(d.hadir) > Number(d.totalPertemuan)));
     d.nilai.forEach(function (v, i) {
       var ok = v.bintang >= 1;
       $('ind' + i).classList.toggle('invalid', !ok);
@@ -477,81 +464,62 @@
     ['kekuatan', 'perkembangan', 'fokus', 'catatan'].forEach(function (k) {
       mark(k, !!d[k] && d[k].length <= settings.limits.catatan);
     });
-    mark('kodeTutor', !!val('kodeTutor'));
+    if (settings.needCode) mark('kodeTutor', !!val('kodeTutor'));
     bad = bad.filter(Boolean);
     if (bad.length) bad[0].scrollIntoView({ behavior: 'smooth', block: 'center' });
     return !bad.length;
   }
 
-  // ---------- Submit
+  // ---------- Submit: buat PDF di browser, lalu simpan data + PDF ke server
+  function newId() {
+    var d = new Date(), chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789', r = '';
+    for (var i = 0; i < 4; i++) r += chars.charAt(Math.floor(Math.random() * chars.length));
+    return 'R' + String(d.getFullYear()).slice(2) + String(d.getMonth() + 1).padStart(2, '0') +
+      String(d.getDate()).padStart(2, '0') + '-' + r;
+  }
+
+  function showError(err) {
+    var box = $('submitError');
+    box.textContent = (err && err.message ? err.message : String(err)).replace(/^Error:\s*/, '');
+    box.classList.remove('hidden');
+    box.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }
+
   form.addEventListener('submit', function (e) {
     e.preventDefault();
     $('submitError').classList.add('hidden');
     var d = collect();
     if (!validate(d)) return;
-    d.kodeTutor = val('kodeTutor');
+    d.raportId = newId();
+    if (settings.needCode) d.kodeTutor = val('kodeTutor');
     var btn = $('submitBtn');
+    function done() { btn.disabled = false; btn.textContent = 'Simpan Raport'; }
     btn.disabled = true;
-    btn.textContent = 'Menyimpan & membuat PDF…';
-    google.script.run
-      .withSuccessHandler(function (res) {
-        btn.disabled = false;
-        btn.innerHTML = 'Simpan &amp; Buat PDF';
-        onSaved(res, d);
-      })
-      .withFailureHandler(function (err) {
-        btn.disabled = false;
-        btn.innerHTML = 'Simpan &amp; Buat PDF';
-        var box = $('submitError');
-        box.textContent = (err && err.message ? err.message : String(err)).replace(/^Error:\s*/, '');
-        box.classList.remove('hidden');
-        box.scrollIntoView({ behavior: 'smooth', block: 'center' });
-      })
-      .submitReport(d);
+    btn.textContent = 'Membuat PDF raport…';
+    makeRaportPdf(RAPORT.render(d, settings)).then(function (b64) {
+      btn.textContent = 'Menyimpan ke Google Drive…';
+      d.pdfBase64 = b64;
+      google.script.run
+        .withSuccessHandler(function (res) { done(); onSaved(res, d); })
+        .withFailureHandler(function (err) { done(); showError(err); })
+        .submitReport(d);
+    }).catch(function (err) { done(); showError(err); });
   });
 
   function onSaved(res, d) {
-    lastPdf = res.pdf || null;
     form.classList.add('hidden');
     $('draftNotice').classList.add('hidden');
     $('success').classList.remove('hidden');
-    var txt = 'Raport ' + d.nama + ' (' + RAPORT.findProgram(d.program).label + ') tersimpan dengan No. ' + res.raportId + '.';
-    if (lastPdf) txt += ' PDF sudah diunduh ke perangkat ini.';
-    else if (res.printPreview) txt += ' Pilih "Simpan sebagai PDF" di jendela cetak.';
-    else txt += ' PDF akan dibuat admin setelah raport direview.';
-    $('successText').textContent = txt;
-    $('downloadAgain').classList.toggle('hidden', !lastPdf && !res.printPreview);
+    $('successText').textContent = 'Raport ' + d.nama + ' (' + RAPORT.findProgram(d.program).label +
+      ') sudah tersimpan sebagai PDF di Google Drive admin. No. raport: ' + res.raportId + '.';
     try { localStorage.removeItem(DRAFT_KEY); } catch (e) {}
     window.scrollTo({ top: 0, behavior: 'smooth' });
-    if (lastPdf) downloadPdf();
-    else if (res.printPreview) printPreview();
   }
 
-  function downloadPdf() {
-    if (!lastPdf) return printPreview();
-    var bytes = atob(lastPdf.base64);
-    var arr = new Uint8Array(bytes.length);
-    for (var i = 0; i < bytes.length; i++) arr[i] = bytes.charCodeAt(i);
-    var url = URL.createObjectURL(new Blob([arr], { type: 'application/pdf' }));
-    var a = document.createElement('a');
-    a.href = url;
-    a.download = lastPdf.fileName;
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-    setTimeout(function () { URL.revokeObjectURL(url); }, 30000);
-  }
-  function printPreview() {
-    var w = $('frame').contentWindow;
-    w.focus();
-    w.print();
-  }
-  $('downloadAgain').addEventListener('click', downloadPdf);
   $('nextStudent').addEventListener('click', function () {
     resetStudent(false);
     $('success').classList.add('hidden');
     form.classList.remove('hidden');
-    lastPdf = null;
     window.scrollTo({ top: 0, behavior: 'smooth' });
     $('nama').focus();
   });
@@ -571,14 +539,10 @@
   function applySettings(s) {
     Object.keys(s || {}).forEach(function (k) { settings[k] = s[k]; });
     $('brand').textContent = settings.nama_lembaga || 'Taman Belajar Sedjati';
-    if (settings.logo_src) $('logo').innerHTML = '<img src="' + settings.logo_src.replace(/"/g, '&quot;') + '" alt="">';
     $('tutorList').innerHTML = (settings.tutors || []).map(function (t) {
       return '<option value="' + t.replace(/"/g, '&quot;') + '">';
     }).join('');
-    if (!/^(ya|yes|y|true|1)$/i.test(settings.pdf_langsung_untuk_tutor || 'ya')) {
-      $('sendInfo').textContent = 'Raport tersimpan untuk direview admin. PDF dibuat oleh admin setelah review.';
-      $('submitBtn').innerHTML = 'Kirim raport';
-    }
+    $('codeField').classList.toggle('hidden', !settings.needCode);
     document.querySelectorAll('#notes textarea').forEach(function (t) { t.setAttribute('maxlength', settings.limits.catatan + 50); });
   }
 

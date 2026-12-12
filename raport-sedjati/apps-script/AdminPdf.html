@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<base target="_blank">
+<meta charset="utf-8">
+<style>
+  body { margin: 0; font-family: 'Segoe UI', Roboto, Arial, sans-serif; font-size: 14px; color: #1F2937; }
+  .bar { position: sticky; top: 0; background: #fff; border-bottom: 1px solid #E5E7EB; padding: 12px 16px; display: flex; gap: 12px; align-items: center; z-index: 2; }
+  .bar .info { flex: 1; color: #4B5563; }
+  button { background: #2E7D32; color: #fff; border: 0; border-radius: 10px; padding: 10px 18px; font-weight: 700; cursor: pointer; font-size: 14px; }
+  button[disabled] { opacity: .6; cursor: wait; }
+  .wrap { background: #E7E9E4; padding: 16px; min-height: 400px; }
+  .frame-outer { margin: 0 auto; overflow: hidden; }
+  iframe { border: 0; width: 794px; height: 2282px; transform-origin: top left; display: block; }
+  ul { margin: 8px 0 0; padding-left: 18px; }
+  li.ok { color: #166534; } li.err { color: #B91C1C; }
+  #log { padding: 0 16px 12px; font-size: 13px; }
+</style>
+</head>
+<body>
+  <div class="bar">
+    <div class="info" id="info">Memuat data raport…</div>
+    <button id="go" disabled>Buat ulang PDF</button>
+  </div>
+  <div id="log"></div>
+  <div class="wrap"><div class="frame-outer" id="outer"><iframe id="frame" title="Pratinjau raport"></iframe></div></div>
+
+<script><?!= rendererSource_() ?></script>
+<?!= include_('PdfMaker') ?>
+<script>
+  var ROWS = <?!= rows ?>;
+  var payload = null;
+  var $ = function (id) { return document.getElementById(id); };
+
+  function fit() {
+    var w = Math.min(1, ($('outer').parentNode.clientWidth - 32) / 794);
+    $('frame').style.transform = 'scale(' + w + ')';
+    $('outer').style.width = (794 * w) + 'px';
+    $('outer').style.height = (2282 * w) + 'px';
+  }
+  window.addEventListener('resize', fit);
+
+  function log(text, cls, url) {
+    var ul = $('log').querySelector('ul') || $('log').appendChild(document.createElement('ul'));
+    var li = document.createElement('li');
+    li.className = cls || '';
+    li.textContent = text + ' ';
+    if (url) { var a = document.createElement('a'); a.href = url; a.textContent = 'buka PDF'; li.appendChild(a); }
+    ul.appendChild(li);
+  }
+
+  google.script.run
+    .withSuccessHandler(function (res) {
+      payload = res;
+      var first = res.items.filter(function (x) { return x.data; })[0];
+      if (first) {
+        $('frame').srcdoc = RAPORT.render(first.data, res.settings);
+        fit();
+      }
+      res.items.filter(function (x) { return x.error; }).forEach(function (x) { log('Baris ' + x.row + ': ' + x.error, 'err'); });
+      var ok = res.items.filter(function (x) { return x.data; }).length;
+      $('info').textContent = ROWS.length === 1
+        ? 'Pratinjau dari data di sheet. Edit selnya dulu bila perlu, lalu buat ulang PDF.'
+        : 'Pratinjau raport pertama. ' + ok + ' raport siap dibuatkan PDF baru.';
+      if (!res.settings.background_src) $('info').textContent += ' (Gambar latar belum diatur di Pengaturan.)';
+      $('go').disabled = !ok;
+    })
+    .withFailureHandler(function (e) { $('info').textContent = e.message || e; })
+    .getRowsForPdf(ROWS);
+
+  $('go').addEventListener('click', function () {
+    var items = payload.items.filter(function (x) { return x.data; });
+    var btn = $('go');
+    btn.disabled = true;
+    var i = 0;
+    (function next() {
+      if (i >= items.length) {
+        btn.textContent = 'Selesai';
+        $('info').textContent = 'PDF lama dipindah ke sampah. Link baru tersimpan di kolom pdf_url.';
+        return;
+      }
+      var it = items[i++];
+      btn.textContent = 'Membuat ' + i + '/' + items.length + '…';
+      makeRaportPdf(RAPORT.render(it.data, payload.settings)).then(function (b64) {
+        google.script.run
+          .withSuccessHandler(function (r) { log('Baris ' + it.row + ': ' + r.name, 'ok', r.url); next(); })
+          .withFailureHandler(function (e) { log('Baris ' + it.row + ': ' + (e.message || e), 'err'); next(); })
+          .savePdfForRow(it.row, b64);
+      }).catch(function (e) { log('Baris ' + it.row + ': ' + e.message, 'err'); next(); });
+    })();
+  });
+</script>
+</body>
+</html>

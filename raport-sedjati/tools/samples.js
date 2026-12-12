@@ -3,12 +3,11 @@
 
 const SETTINGS = {
   nama_lembaga: 'Taman Belajar Sedjati',
-  alamat: '',
   kota: 'Yogyakarta',
   nama_penanggung_jawab: '',
   jabatan_penanggung_jawab: 'Kepala Taman Belajar Sedjati',
   periode_aktif: 'Semester 1 · 2026/2027',
-  pdf_langsung_untuk_tutor: 'ya',
+  needCode: false,
   tutors: ['Kak Aisyah', 'Kak Dini', 'Ustadzah Rina', 'Kak Fajar'],
   limits: { field: 80, ket: 120, catatan: 350 }
 };
@@ -17,7 +16,7 @@ const SAMPLES = [
   {
     raportId: 'R261212-CNTH',
     program: 'bahasa', nama: 'Aisyah Putri Ramadhani', level: 'Level 2 (Elementary)', tutor: 'Kak Aisyah',
-    periode: 'Semester 1 · 2026/2027', tanggal: '2026-12-12', hadir: 22, totalPertemuan: 24,
+    periode: 'Semester 1 · 2026/2027', tanggal: '2026-12-12',
     nilai: [
       { bintang: 5, ket: 'Menguasai ±150 kosakata tema keluarga, hewan, dan sekolah.' },
       { bintang: 4, ket: 'Pengucapan sudah jelas; bunyi "th" masih perlu latihan.' },
@@ -33,7 +32,7 @@ const SAMPLES = [
   {
     raportId: 'R261212-CNT2',
     program: 'tahfidz', nama: 'Muhammad Raihan Al-Fatih', level: 'Juz 30', tutor: 'Ustadzah Rina',
-    periode: 'Semester 1 · 2026/2027', tanggal: '2026-12-12', hadir: 30, totalPertemuan: 32,
+    periode: 'Semester 1 · 2026/2027', tanggal: '2026-12-12',
     nilai: [
       { bintang: 4, ket: 'Hafal An-Naba sampai Al-Ghasyiyah (18 surat), target 20 surat.' },
       { bintang: 4, ket: 'Setoran lancar, sesekali perlu dibantu di awal ayat.' },
@@ -48,7 +47,7 @@ const SAMPLES = [
   {
     raportId: 'R261212-CNT3',
     program: 'tka', nama: 'Nadia Salsabila', level: 'Kelas 6 SD', tutor: 'Kak Fajar',
-    periode: 'Semester 1 · 2026/2027', tanggal: '2026-12-12', hadir: 18, totalPertemuan: 20,
+    periode: 'Semester 1 · 2026/2027', tanggal: '2026-12-12',
     nilai: [
       { bintang: 4, ket: 'Mampu menemukan ide pokok tiap paragraf pada teks 4–5 paragraf.' },
       { bintang: 3, ket: 'Memahami istilah umum; istilah sains masih perlu diperkaya.' },

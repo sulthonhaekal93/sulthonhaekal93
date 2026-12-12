@@ -3,11 +3,15 @@
  * Backend Google Apps Script (V8). Pasang sebagai script yang terikat (bound)
  * ke Google Sheets: buka Sheets > Ekstensi > Apps Script.
  *
- * Dipanggil dari browser tutor (google.script.run):
- *   getBootstrap()          -> pengaturan publik untuk formulir
- *   submitReport(payload)   -> simpan ke sheet Raport (+ PDF bila diizinkan)
+ * Alur: tutor mengisi formulir -> browser membuat PDF (desain dengan gambar latar)
+ * -> submitReport() menyimpan data ke sheet "Raport" dan PDF ke Google Drive admin.
  *
- * Menu admin di Sheets: "Raport Sedjati".
+ * Dipanggil dari browser tutor (google.script.run):
+ *   getBootstrap()          -> pengaturan untuk formulir + gambar latar
+ *   submitReport(payload)   -> simpan data + PDF
+ * Dipanggil dari dialog admin di Sheets (hanya untuk editor spreadsheet):
+ *   getRowsForPdf(rows), savePdfForRow(row, base64)
+ *
  * Fungsi yang namanya diakhiri garis bawah (_) tidak bisa dipanggil dari browser.
  */
 
@@ -18,38 +22,35 @@ var CONFIG = {
   SLOT: 5,             // jumlah kolom indikator di sheet (program terbanyak punya 5)
   MAX_FIELD: 80,       // nama, level, tutor, periode
   MAX_KET: 120,        // keterangan per indikator
-  MAX_CATATAN: 350,    // tiap catatan perkembangan (agar raport muat 1 halaman)
-  MAX_FAILED: 8,       // salah kode tutor sebelum dikunci sementara
+  MAX_CATATAN: 350,    // tiap catatan perkembangan (agar muat di kotak raport)
+  MAX_PDF_BYTES: 15 * 1024 * 1024,
+  MAX_FAILED: 8,       // salah kode tutor (jika dipakai) sebelum dikunci sementara
   LOCK_SECONDS: 900
 };
 
 function headers_() {
-  var h = ['raport_id', 'dibuat', 'status', 'program', 'nama_anak', 'level', 'tutor', 'periode',
-    'tanggal_raport', 'hadir', 'total_pertemuan'];
+  var h = ['raport_id', 'dibuat', 'status', 'program', 'nama_anak', 'level', 'tutor', 'periode', 'tanggal_raport'];
   for (var i = 1; i <= CONFIG.SLOT; i++) h.push('indikator_' + i, 'bintang_' + i, 'ket_' + i);
   return h.concat(['kekuatan', 'perkembangan', 'fokus_semester_depan', 'catatan_tutor', 'pdf_url', 'diperbarui']);
 }
 
 var DEFAULT_SETTINGS = [
-  ['nama_lembaga', 'Taman Belajar Sedjati', 'Tampil di kop raport.'],
-  ['alamat', '', 'Alamat / kontak lembaga di bawah nama (boleh kosong).'],
+  ['background_raport', '', 'Link atau ID file gambar latar raport di Google Drive (desain A4).'],
   ['kota', '', 'Kota untuk tanda tangan, mis. "Yogyakarta".'],
-  ['logo_url', '', 'Logo: ID file Google Drive atau alamat https://... (kosong = logo teks "TBS").'],
-  ['nama_penanggung_jawab', '', 'Nama yang menandatangani raport di kanan bawah.'],
+  ['nama_penanggung_jawab', '', 'Nama yang menandatangani raport di kanan bawah halaman 2.'],
   ['jabatan_penanggung_jawab', 'Kepala Taman Belajar Sedjati', 'Jabatan penanda tangan.'],
   ['periode_aktif', 'Semester 1 · 2026/2027', 'Periode yang otomatis terisi di formulir tutor.'],
   ['daftar_tutor', '', 'Nama tutor dipisah koma, untuk pilihan cepat di formulir.'],
-  ['kode_tutor', '', 'Kode yang wajib diisi tutor saat mengirim raport. Dibuat otomatis saat setup.'],
-  ['pdf_langsung_untuk_tutor', 'ya', '"ya" = tutor langsung mengunduh PDF setelah kirim. "tidak" = PDF hanya dibuat admin setelah review.'],
-  ['bagikan_pdf_dengan_link', 'tidak', '"ya" = file PDF di Drive bisa dibuka siapa saja yang punya link (untuk dikirim ke orang tua).'],
+  ['nama_lembaga', 'Taman Belajar Sedjati', 'Nama lembaga di judul formulir.'],
+  ['kode_tutor', '', 'Opsional. Jika diisi, tutor wajib memasukkan kode ini saat menyimpan raport.'],
+  ['bagikan_pdf_dengan_link', 'tidak', '"ya" = file PDF bisa dibuka siapa saja yang punya link (untuk dikirim ke orang tua).'],
   ['folder_pdf_id', '', 'Folder Google Drive penyimpan PDF. Dibuat otomatis bila kosong.']
 ];
 
-var PUBLIC_KEYS = ['nama_lembaga', 'alamat', 'kota', 'nama_penanggung_jawab', 'jabatan_penanggung_jawab',
-  'periode_aktif', 'pdf_langsung_untuk_tutor'];
+var PUBLIC_KEYS = ['nama_lembaga', 'kota', 'nama_penanggung_jawab', 'jabatan_penanggung_jawab', 'periode_aktif'];
 
 // ======================================================================
-// Web app
+// Web app (tutor)
 // ======================================================================
 
 function doGet() {
@@ -58,58 +59,66 @@ function doGet() {
     .addMetaTag('viewport', 'width=device-width, initial-scale=1');
 }
 
+/** Dipakai di template HTML: <?!= include_('PdfMaker') ?> */
+function include_(name) {
+  return HtmlService.createHtmlOutputFromFile(name).getContent();
+}
+
 /** Sumber kode Render.gs untuk browser (satu sumber untuk pratinjau dan PDF). */
 function rendererSource_() {
   return 'var RAPORT = (' + raportLib_.toString() + ')();';
 }
 
-function getBootstrap() {
-  var s = getSettings_();
+function publicSettings_(s) {
   var out = {};
   PUBLIC_KEYS.forEach(function (k) { out[k] = s[k] || ''; });
-  out.tutors = String(s.daftar_tutor || '').split(',').map(function (t) { return t.trim(); })
-    .filter(String);
-  out.logo_src = logoForBrowser_(s.logo_url);
+  out.background_src = backgroundDataUri_(s.background_raport);
+  return out;
+}
+
+function getBootstrap() {
+  var s = getSettings_();
+  var out = publicSettings_(s);
+  out.tutors = String(s.daftar_tutor || '').split(',').map(function (t) { return t.trim(); }).filter(String);
+  out.needCode = !!String(s.kode_tutor || '').trim();
   out.limits = { field: CONFIG.MAX_FIELD, ket: CONFIG.MAX_KET, catatan: CONFIG.MAX_CATATAN };
   return out;
 }
 
 /**
- * payload: { kodeTutor, program, nama, level, tutor, periode, tanggal, hadir, totalPertemuan,
- *            nilai: [{bintang, ket}], kekuatan, perkembangan, fokus, catatan }
+ * payload: { raportId, program, nama, level, tutor, periode, tanggal, nilai: [{bintang, ket}],
+ *            kekuatan, perkembangan, fokus, catatan, pdfBase64, kodeTutor? }
  */
 function submitReport(payload) {
   var s = getSettings_();
   checkTutorCode_(payload && payload.kodeTutor, s);
   var data = validate_(payload);
+  var blob = pdfBlob_(payload.pdfBase64);
 
   var lock = LockService.getScriptLock();
   lock.waitLock(20000);
-  var row, id;
+  var row;
   try {
     var sh = getSheet_(CONFIG.SHEETS.RAPORT);
-    id = newId_();
-    data.raportId = id;
+    data.raportId = (/^R\d{6}-[A-Z0-9]{4}$/.test(String(payload.raportId || '')) && !idExists_(sh, payload.raportId))
+      ? payload.raportId : newId_();
     row = sh.getLastRow() + 1;
     if (row > sh.getMaxRows()) sh.insertRowsAfter(sh.getMaxRows(), 50);
     // Kolom teks diformat "teks biasa" agar isian seperti "1/2" tidak berubah jadi tanggal.
     var h = headers_();
-    var formats = h.map(function (k) { return /^(bintang_\d|hadir|total_pertemuan)$/.test(k) ? '0' : '@'; });
+    var formats = h.map(function (k) { return /^bintang_\d$/.test(k) ? '0' : '@'; });
     sh.getRange(row, 1, 1, h.length).setNumberFormats([formats]);
     sh.getRange(row, 1, 1, h.length).setValues([dataToRow_(data, CONFIG.STATUS_AWAL)]);
   } finally {
     lock.releaseLock();
   }
+  savePdf_(blob, data, s, row);
+  return { ok: true, raportId: data.raportId };
+}
 
-  var result = { ok: true, raportId: id, pdf: null };
-  if (yes_(s.pdf_langsung_untuk_tutor)) {
-    var file = savePdf_(data, s, row);
-    result.pdf = {
-      fileName: file.getName(),
-      base64: Utilities.base64Encode(file.getBlob().getBytes())
-    };
-  }
-  return result;
+function idExists_(sh, id) {
+  if (sh.getLastRow() < 2) return false;
+  return sh.getRange(2, 1, sh.getLastRow() - 1, 1).getValues().some(function (r) { return r[0] === id; });
 }
 
 // ======================================================================
@@ -128,8 +137,6 @@ function validate_(p) {
     tutor: text_(p.tutor, CONFIG.MAX_FIELD, 'Nama tutor', true),
     periode: text_(p.periode, CONFIG.MAX_FIELD, 'Periode', true),
     tanggal: String(p.tanggal || ''),
-    hadir: numOrEmpty_(p.hadir, 'Jumlah hadir'),
-    totalPertemuan: numOrEmpty_(p.totalPertemuan, 'Total pertemuan'),
     nilai: [],
     kekuatan: text_(p.kekuatan, CONFIG.MAX_CATATAN, 'Kekuatan Ananda', true),
     perkembangan: text_(p.perkembangan, CONFIG.MAX_CATATAN, 'Perkembangan Ananda', true),
@@ -137,9 +144,6 @@ function validate_(p) {
     catatan: text_(p.catatan, CONFIG.MAX_CATATAN, 'Catatan Tutor', true)
   };
   if (!/^\d{4}-\d{2}-\d{2}$/.test(d.tanggal)) fail_('Tanggal raport tidak valid.');
-  if (d.hadir !== '' && d.totalPertemuan !== '' && d.hadir > d.totalPertemuan) {
-    fail_('Jumlah hadir tidak boleh lebih dari total pertemuan.');
-  }
   var nilai = Array.isArray(p.nilai) ? p.nilai : [];
   prog.indikator.forEach(function (ind, i) {
     var v = nilai[i] || {};
@@ -159,18 +163,20 @@ function text_(v, max, label, required) {
   return t;
 }
 
-function numOrEmpty_(v, label) {
-  if (v === '' || v == null) return '';
-  var n = Number(v);
-  if (!(n >= 0 && n <= 500 && Math.floor(n) === n)) fail_(label + ' harus berupa angka bulat.');
-  return n;
+function pdfBlob_(b64) {
+  if (!b64 || typeof b64 !== 'string') fail_('PDF raport belum terbentuk. Coba simpan lagi.');
+  if (b64.length > CONFIG.MAX_PDF_BYTES * 1.37) fail_('Ukuran PDF terlalu besar.');
+  var bytes = Utilities.base64Decode(b64);
+  var head = String.fromCharCode.apply(null, bytes.slice(0, 5).map(function (x) { return x & 0xff; }));
+  if (head !== '%PDF-') fail_('File PDF tidak valid. Coba simpan lagi.');
+  return Utilities.newBlob(bytes, MimeType.PDF);
 }
 
 function fail_(msg) { throw new Error(msg); }
 
 function checkTutorCode_(code, s) {
   var expected = String(s.kode_tutor || '').trim();
-  if (!expected) fail_('Kode tutor belum diatur admin. Hubungi admin.');
+  if (!expected) return;  // kode tutor tidak dipakai
   var cache = CacheService.getScriptCache();
   var key = 'fail_tutor';
   var fails = Number(cache.get(key) || 0);
@@ -188,8 +194,7 @@ function checkTutorCode_(code, s) {
 function dataToRow_(d, status) {
   var prog = RAPORT.findProgram(d.program);
   var now = nowStr_();
-  var r = [d.raportId, now, status, prog.label, d.nama, d.level, d.tutor, d.periode, d.tanggal,
-    d.hadir, d.totalPertemuan];
+  var r = [d.raportId, now, status, prog.label, d.nama, d.level, d.tutor, d.periode, d.tanggal];
   for (var i = 0; i < CONFIG.SLOT; i++) {
     var v = d.nilai[i];
     r.push(v ? v.nama : '', v ? v.bintang : '', v ? v.ket : '');
@@ -198,11 +203,10 @@ function dataToRow_(d, status) {
 }
 
 function rowToData_(row) {
-  var h = headers_();
   var o = {};
-  h.forEach(function (k, i) { o[k] = row[i]; });
+  headers_().forEach(function (k, i) { o[k] = row[i]; });
   var prog = RAPORT.findProgram(o.program);
-  if (!prog) fail_('Program "' + o.program + '" tidak dikenal di baris ini.');
+  if (!prog) fail_('Program "' + o.program + '" tidak dikenal.');
   var nilai = [];
   for (var i = 1; i <= prog.indikator.length; i++) {
     nilai.push({ nama: String(o['indikator_' + i] || prog.indikator[i - 1].nama),
@@ -210,8 +214,7 @@ function rowToData_(row) {
   }
   return {
     raportId: String(o.raport_id || ''), program: prog.key, nama: unq_(o.nama_anak), level: unq_(o.level),
-    tutor: unq_(o.tutor), periode: unq_(o.periode), tanggal: dateIso_(o.tanggal_raport),
-    hadir: o.hadir, totalPertemuan: o.total_pertemuan, nilai: nilai,
+    tutor: unq_(o.tutor), periode: unq_(o.periode), tanggal: dateIso_(o.tanggal_raport), nilai: nilai,
     kekuatan: unq_(o.kekuatan), perkembangan: unq_(o.perkembangan),
     fokus: unq_(o.fokus_semester_depan), catatan: unq_(o.catatan_tutor)
   };
@@ -225,31 +228,22 @@ function dateIso_(v) {
 }
 
 // ======================================================================
-// PDF
+// PDF di Drive
 // ======================================================================
 
-function buildHtml_(data, s, forPdf) {
-  var settings = {};
-  Object.keys(s).forEach(function (k) { settings[k] = s[k]; });
-  settings.logo_src = forPdf ? logoDataUri_(s.logo_url) : logoForBrowser_(s.logo_url);
-  return RAPORT.render(data, settings);
-}
-
-function savePdf_(data, s, rowIndex) {
+function savePdf_(blob, data, s, rowIndex) {
   var prog = RAPORT.findProgram(data.program);
-  var html = buildHtml_(data, s, true);
-  var name = ['Raport', prog.label.replace('Kelas ', ''), data.nama, data.periode].join(' - ')
+  var name = ['Raport', prog.label.replace('Kelas ', ''), unq_(data.nama), unq_(data.periode)].join(' - ')
     .replace(/[\\\/:*?"<>|]/g, '-') + '.pdf';
-  var blob = Utilities.newBlob(html, 'text/html', 'raport.html').getAs(MimeType.PDF).setName(name);
+  blob.setName(name);
 
-  var folder = getPdfFolder_(s);
   var sh = getSheet_(CONFIG.SHEETS.RAPORT);
   var col = headers_().indexOf('pdf_url') + 1;
   var old = String(sh.getRange(rowIndex, col).getValue() || '');
   var oldId = /\/d\/([\w-]+)/.exec(old);
   if (oldId) { try { DriveApp.getFileById(oldId[1]).setTrashed(true); } catch (e) { /* sudah dihapus */ } }
 
-  var file = folder.createFile(blob);
+  var file = getPdfFolder_(s).createFile(blob);
   if (yes_(s.bagikan_pdf_dengan_link)) {
     file.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
   }
@@ -274,37 +268,24 @@ function driveId_(v) {
   return /^[\w-]{20,}$/.test(t) ? t : '';
 }
 
-function logoDataUri_(v) {
-  if (!v) return '';
+function backgroundDataUri_(v) {
+  var id = driveId_(v);
+  if (!id) return '';
   try {
-    var blob = driveId_(v) ? DriveApp.getFileById(driveId_(v)).getBlob()
-      : UrlFetchApp.fetch(String(v), { muteHttpExceptions: false }).getBlob();
+    var blob = DriveApp.getFileById(id).getBlob();
     return 'data:' + blob.getContentType() + ';base64,' + Utilities.base64Encode(blob.getBytes());
   } catch (e) {
-    return '';
+    return '';  // formulir tetap jalan dengan latar polos
   }
 }
 
-function logoForBrowser_(v) {
-  if (!v) return '';
-  var id = driveId_(v);
-  if (!id) return String(v);
-  var cache = CacheService.getScriptCache();
-  var hit = cache.get('logo_' + id);
-  if (hit) return hit;
-  var uri = logoDataUri_(v);
-  if (uri.length < 90000) cache.put('logo_' + id, uri, 21600);
-  return uri;
-}
-
 // ======================================================================
-// Menu admin
+// Admin (menu di Sheets)
 // ======================================================================
 
 function onOpen() {
   SpreadsheetApp.getUi().createMenu('Raport Sedjati')
-    .addItem('Pratinjau raport (baris terpilih)', 'menuPreview')
-    .addItem('Buat / perbarui PDF (baris terpilih)', 'menuMakePdf')
+    .addItem('Pratinjau & buat ulang PDF (baris terpilih)', 'menuPdf')
     .addSeparator()
     .addItem('Tandai: Disetujui', 'menuApprove')
     .addItem('Tandai: Perlu revisi', 'menuRevise')
@@ -315,43 +296,61 @@ function onOpen() {
     .addToUi();
 }
 
+/**
+ * Fungsi admin bisa dipanggil lewat google.script.run, jadi dibatasi: hanya
+ * orang yang membuka dialog dari spreadsheet (editor). Pengunjung web app
+ * anonim tidak punya email aktif, sehingga ditolak.
+ */
+function requireAdmin_() {
+  var active = Session.getActiveUser().getEmail();
+  var effective = Session.getEffectiveUser().getEmail();
+  if (!active || active !== effective) fail_('Hanya admin yang boleh melakukan ini.');
+}
+
 function selectedRows_() {
   var sh = SpreadsheetApp.getActiveSheet();
   if (sh.getName() !== CONFIG.SHEETS.RAPORT) fail_('Buka sheet "' + CONFIG.SHEETS.RAPORT + '" lalu pilih baris raport.');
   var rows = [];
-  var ranges = sh.getActiveRangeList() ? sh.getActiveRangeList().getRanges() : [sh.getActiveRange()];
-  ranges.forEach(function (r) {
-    for (var i = r.getRow(); i < r.getRow() + r.getNumRows(); i++) if (i > 1 && rows.indexOf(i) < 0) rows.push(i);
+  sh.getActiveRangeList().getRanges().forEach(function (r) {
+    for (var i = r.getRow(); i < r.getRow() + r.getNumRows(); i++) {
+      if (i > 1 && i <= sh.getLastRow() && rows.indexOf(i) < 0) rows.push(i);
+    }
   });
   if (!rows.length) fail_('Pilih minimal satu baris raport (bukan baris judul).');
   return rows;
 }
 
-function readRow_(i) {
-  var sh = getSheet_(CONFIG.SHEETS.RAPORT);
-  return sh.getRange(i, 1, 1, headers_().length).getValues()[0];
-}
-
-function menuPreview() {
-  try {
-    var i = selectedRows_()[0];
-    var html = buildHtml_(rowToData_(readRow_(i)), getSettings_(), false);
-    SpreadsheetApp.getUi().showModalDialog(
-      HtmlService.createHtmlOutput(html).setWidth(860).setHeight(900), 'Pratinjau raport baris ' + i);
-  } catch (e) { alert_(e.message); }
-}
-
-function menuMakePdf() {
+function menuPdf() {
   try {
     var rows = selectedRows_();
-    var s = getSettings_();
-    var done = [];
-    rows.forEach(function (i) {
-      var f = savePdf_(rowToData_(readRow_(i)), s, i);
-      done.push('Baris ' + i + ': ' + f.getName());
-    });
-    alert_('PDF selesai dibuat:\n\n' + done.join('\n') + '\n\nLink tersimpan di kolom pdf_url.');
+    var t = HtmlService.createTemplateFromFile('AdminPdf');
+    t.rows = JSON.stringify(rows);
+    SpreadsheetApp.getUi().showModalDialog(t.evaluate().setWidth(900).setHeight(720),
+      rows.length === 1 ? 'Raport baris ' + rows[0] : 'Buat ulang PDF untuk ' + rows.length + ' raport');
   } catch (e) { alert_(e.message); }
+}
+
+function getRowsForPdf(rows) {
+  requireAdmin_();
+  var sh = getSheet_(CONFIG.SHEETS.RAPORT);
+  var s = getSettings_();
+  var items = (rows || []).map(function (i) {
+    i = Number(i);
+    if (!(i >= 2 && i <= sh.getLastRow())) fail_('Baris ' + i + ' tidak valid.');
+    var row = sh.getRange(i, 1, 1, headers_().length).getValues()[0];
+    try { return { row: i, data: rowToData_(row) }; } catch (e) { return { row: i, error: e.message }; }
+  });
+  return { settings: publicSettings_(s), items: items };
+}
+
+function savePdfForRow(rowIndex, b64) {
+  requireAdmin_();
+  var sh = getSheet_(CONFIG.SHEETS.RAPORT);
+  var i = Number(rowIndex);
+  if (!(i >= 2 && i <= sh.getLastRow())) fail_('Baris tidak valid.');
+  var data = rowToData_(sh.getRange(i, 1, 1, headers_().length).getValues()[0]);
+  var file = savePdf_(pdfBlob_(b64), data, getSettings_(), i);
+  return { url: file.getUrl(), name: file.getName() };
 }
 
 function menuApprove() { setStatus_('Disetujui'); }
@@ -361,9 +360,8 @@ function menuSent() { setStatus_('Terkirim ke orang tua'); }
 function setStatus_(status) {
   try {
     var sh = getSheet_(CONFIG.SHEETS.RAPORT);
-    var col = headers_().indexOf('status') + 1;
     selectedRows_().forEach(function (i) {
-      sh.getRange(i, col).setValue(status);
+      sh.getRange(i, headers_().indexOf('status') + 1).setValue(status);
       sh.getRange(i, headers_().indexOf('diperbarui') + 1).setValue(nowStr_());
     });
   } catch (e) { alert_(e.message); }
@@ -384,13 +382,14 @@ function setupSpreadsheet() {
   var ss = SpreadsheetApp.getActive();
   var h = headers_();
 
-  var sh = ss.getSheetByName(CONFIG.SHEETS.RAPORT) || ss.insertSheet(CONFIG.SHEETS.RAPORT);
+  var sh = ss.getSheetByName(CONFIG.SHEETS.RAPORT) || ss.insertSheet(CONFIG.SHEETS.RAPORT, 0);
   sh.getRange(1, 1, 1, h.length).setValues([h]).setFontWeight('bold')
-    .setBackground('#15803D').setFontColor('#FFFFFF');
+    .setBackground('#2E7D32').setFontColor('#FFFFFF');
   sh.setFrozenRows(1);
   sh.setFrozenColumns(5);
   var statusRule = SpreadsheetApp.newDataValidation().requireValueInList(CONFIG.STATUS, true).build();
-  sh.getRange(2, h.indexOf('status') + 1, sh.getMaxRows() - 1, 1).setDataValidation(statusRule);
+  var stRange = sh.getRange(2, h.indexOf('status') + 1, sh.getMaxRows() - 1, 1);
+  stRange.setDataValidation(statusRule);
   var starRule = SpreadsheetApp.newDataValidation().requireNumberBetween(1, 5)
     .setHelpText('Isi 1 sampai 5 bintang.').build();
   for (var i = 1; i <= CONFIG.SLOT; i++) {
@@ -398,7 +397,6 @@ function setupSpreadsheet() {
   }
   var colors = { 'Menunggu review': '#FEF9C3', 'Perlu revisi': '#FEE2E2', 'Disetujui': '#DCFCE7',
     'Terkirim ke orang tua': '#E0F2FE' };
-  var stRange = sh.getRange(2, h.indexOf('status') + 1, sh.getMaxRows() - 1, 1);
   var rules = sh.getConditionalFormatRules().filter(function (r) {
     return !r.getRanges().some(function (x) { return x.getColumn() === stRange.getColumn(); });
   });
@@ -410,20 +408,28 @@ function setupSpreadsheet() {
 
   var st = ss.getSheetByName(CONFIG.SHEETS.SETTING) || ss.insertSheet(CONFIG.SHEETS.SETTING);
   st.getRange(1, 1, 1, 3).setValues([['key', 'value', 'keterangan']]).setFontWeight('bold')
-    .setBackground('#15803D').setFontColor('#FFFFFF');
+    .setBackground('#2E7D32').setFontColor('#FFFFFF');
   st.setFrozenRows(1);
-  var existing = getSettings_();
+  var existing = existingSettingKeys_(st);
   DEFAULT_SETTINGS.forEach(function (d) {
-    if (!(d[0] in existing)) st.appendRow([d[0], d[1], d[2]]);
+    if (existing.indexOf(d[0]) < 0) st.appendRow([d[0], d[1], d[2]]);
   });
-  if (!String(getSettings_().kode_tutor || '').trim()) setSetting_('kode_tutor', randomCode_(6));
   st.autoResizeColumns(1, 3);
 
-  var def = ss.getSheetByName('Sheet1') || ss.getSheetByName('Lembar1');
-  if (def && def.getLastRow() === 0 && ss.getSheets().length > 2) ss.deleteSheet(def);
+  ['Sheet1', 'Lembar1', 'Lembar 1'].forEach(function (n) {
+    var def = ss.getSheetByName(n);
+    if (def && def.getLastRow() === 0 && ss.getSheets().length > 2) ss.deleteSheet(def);
+  });
 
-  alert_('Spreadsheet siap.\n\nKode tutor: ' + getSettings_().kode_tutor +
-    '\n(Bagikan kode ini hanya ke para tutor. Bisa diganti di sheet Pengaturan.)');
+  var s = getSettings_();
+  alert_('Spreadsheet siap.\n\n' + (driveId_(s.background_raport)
+    ? 'Gambar latar raport sudah diatur.'
+    : 'Langkah berikutnya: isi "background_raport" di sheet Pengaturan dengan link gambar latar di Google Drive.'));
+}
+
+function existingSettingKeys_(st) {
+  if (st.getLastRow() < 2) return [];
+  return st.getRange(2, 1, st.getLastRow() - 1, 1).getValues().map(function (r) { return String(r[0]).trim(); });
 }
 
 function getSettings_() {
@@ -440,14 +446,10 @@ function getSettings_() {
 
 function setSetting_(key, value) {
   var sh = getSheet_(CONFIG.SHEETS.SETTING);
-  var last = sh.getLastRow();
-  if (last >= 2) {
-    var keys = sh.getRange(2, 1, last - 1, 1).getValues();
-    for (var i = 0; i < keys.length; i++) {
-      if (String(keys[i][0]).trim() === key) { sh.getRange(i + 2, 2).setValue(value); return; }
-    }
-  }
-  sh.appendRow([key, value, '']);
+  var keys = existingSettingKeys_(sh);
+  var i = keys.indexOf(key);
+  if (i >= 0) sh.getRange(i + 2, 2).setValue(value);
+  else sh.appendRow([key, value, '']);
 }
 
 function getSheet_(name) {
