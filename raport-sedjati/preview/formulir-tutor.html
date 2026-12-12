@@ -1,0 +1,882 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<base target="_top">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Raport Sedjati · Formulir Tutor</title>
+<style>
+  :root {
+    --green: #15803D; --green-dark: #116432; --green-soft: #DCFCE7; --green-tint: #F0FDF4;
+    --amber: #F59E0B; --red: #B91C1C; --red-soft: #FEE2E2; --yellow-soft: #FEF9C3;
+    --bg: #F7F8F6; --white: #fff; --text: #1F2937; --muted: #6B7280; --line: #E5E7EB;
+    --accent: #15803D; --accent-soft: #DCFCE7;
+    --radius: 18px; --radius-sm: 12px;
+    --shadow: 0 1px 2px rgba(16,24,40,.04), 0 6px 20px rgba(16,24,40,.06);
+    --font: 'Inter', 'Poppins', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-padding-top: 84px; }
+  body { margin: 0; font-family: var(--font); color: var(--text); background: var(--bg); font-size: 15px; line-height: 1.5; }
+  button, input, select, textarea { font: inherit; color: inherit; }
+  .topbar { background: var(--green); color: #fff; padding: 14px 20px; display: flex; align-items: center; gap: 12px; position: sticky; top: 0; z-index: 20; }
+  .topbar .logo { width: 38px; height: 38px; border-radius: 10px; background: #fff; color: var(--green); display: grid; place-items: center; font-weight: 800; font-size: 13px; overflow: hidden; flex: none; }
+  .topbar .logo img { width: 100%; height: 100%; object-fit: contain; }
+  .topbar h1 { font-size: 16px; margin: 0; line-height: 1.2; }
+  .topbar p { font-size: 12.5px; margin: 0; opacity: .85; }
+  .topbar .spacer { flex: 1; }
+  .btn-preview-mobile { display: none; background: rgba(255,255,255,.16); border: 1px solid rgba(255,255,255,.35); color: #fff; border-radius: 999px; padding: 7px 14px; font-size: 13px; font-weight: 600; cursor: pointer; white-space: nowrap; flex: none; }
+
+  .layout { display: grid; grid-template-columns: minmax(0, 640px) minmax(0, 1fr); gap: 28px; max-width: 1400px; margin: 0 auto; padding: 24px 20px 80px; align-items: start; }
+  .card { background: var(--white); border-radius: var(--radius); box-shadow: var(--shadow); padding: 22px; margin-bottom: 18px; }
+  .card h2 { font-size: 16px; margin: 0 0 4px; display: flex; align-items: center; gap: 10px; }
+  .card h2 .num { width: 26px; height: 26px; border-radius: 50%; background: var(--accent); color: #fff; display: grid; place-items: center; font-size: 13px; flex: none; }
+  .card .sub { color: var(--muted); font-size: 13px; margin: 0 0 16px 36px; }
+
+  .programs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 18px; }
+  .prog { position: relative; }
+  .prog input { position: absolute; opacity: 0; inset: 0; }
+  .prog label { display: block; border: 2px solid var(--line); border-radius: var(--radius-sm); padding: 12px; cursor: pointer; height: 100%; transition: border-color .15s, background .15s; }
+  .prog label b { display: block; font-size: 14px; }
+  .prog label span { font-size: 12px; color: var(--muted); }
+  .prog label .dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; margin-right: 6px; }
+  .prog input:checked + label { border-color: var(--pc); background: var(--ps); }
+  .prog input:focus-visible + label { outline: 3px solid var(--pc); outline-offset: 2px; }
+
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  .field { margin-bottom: 14px; }
+  .field label, .field .lbl { display: block; font-weight: 600; font-size: 13.5px; margin-bottom: 6px; }
+  .field .opt { font-weight: 400; color: var(--muted); font-size: 12px; }
+  .field input, .field textarea, .field select { width: 100%; border: 1.5px solid var(--line); border-radius: 10px; padding: 10px 12px; background: #fff; outline: none; transition: border-color .15s, box-shadow .15s; }
+  .field textarea { resize: vertical; min-height: 92px; }
+  .field input:focus, .field textarea:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+  .field.invalid input, .field.invalid textarea, .ind.invalid { border-color: var(--red) !important; }
+  .err { color: var(--red); font-size: 12.5px; margin-top: 5px; display: none; }
+  .invalid .err { display: block; }
+  .hint { color: var(--muted); font-size: 12.5px; margin: -2px 0 6px; }
+  .count { text-align: right; font-size: 11.5px; color: var(--muted); margin-top: 3px; }
+  .count.over { color: var(--red); font-weight: 600; }
+  .inline { display: flex; align-items: center; gap: 8px; }
+  .inline input { width: 90px; }
+
+  .ind { border: 1.5px solid var(--line); border-radius: var(--radius-sm); padding: 14px; margin-bottom: 12px; }
+  .ind-head { display: flex; justify-content: space-between; gap: 12px; align-items: flex-start; }
+  .ind-head b { font-size: 14.5px; }
+  .ind-head p { margin: 2px 0 0; font-size: 12.5px; color: var(--muted); }
+  .stars { display: flex; gap: 2px; margin: 10px 0 4px; border: 0; padding: 0; }
+  .stars legend { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  .star { position: relative; cursor: pointer; }
+  .star input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
+  .star span { display: block; font-size: 32px; line-height: 1; color: #E5E7EB; cursor: pointer; transition: transform .1s, color .1s; padding: 0 2px; user-select: none; pointer-events: none; }
+  .star.on span { color: var(--amber); }
+  .star.hover span { color: #FCD34D; }
+  .star input:focus-visible + span { outline: 2px solid var(--accent); border-radius: 6px; }
+  .star:active span { transform: scale(.9); }
+  .level { font-size: 13px; font-weight: 600; color: var(--muted); min-height: 20px; }
+  .level.set { color: var(--accent); }
+  .ind .field { margin: 8px 0 0; }
+  .ind .field input { font-size: 14px; }
+  .legend-box { background: var(--green-tint); border-radius: 10px; padding: 10px 12px; font-size: 12.5px; color: #374151; margin-bottom: 14px; }
+  .legend-box div { display: flex; gap: 8px; }
+  .legend-box .s { color: var(--amber); letter-spacing: 1px; min-width: 70px; }
+
+  .btn { border: 0; border-radius: 12px; padding: 13px 20px; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
+  .btn-primary { background: var(--green); color: #fff; width: 100%; font-size: 15.5px; }
+  .btn-primary:hover { background: var(--green-dark); }
+  .btn-primary[disabled] { opacity: .6; cursor: wait; }
+  .btn-ghost { background: var(--green-tint); color: var(--green-dark); }
+  .btn-link { background: none; border: 0; color: var(--green-dark); text-decoration: underline; cursor: pointer; padding: 0; font-size: 13px; }
+  .notice { border-radius: 12px; padding: 12px 14px; font-size: 13.5px; margin-bottom: 14px; }
+  .notice.warn { background: var(--yellow-soft); }
+  .notice.error { background: var(--red-soft); color: #7F1D1D; }
+  .notice.info { background: var(--green-tint); }
+  .hidden { display: none !important; }
+
+  .preview-col { position: sticky; top: 90px; }
+  .preview-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+  .preview-head b { font-size: 14px; }
+  .preview-head span { font-size: 12px; color: var(--muted); }
+  .paper-wrap { background: #E7E9E4; border-radius: var(--radius); padding: 18px; overflow: hidden; }
+  .paper { background: #fff; box-shadow: 0 4px 24px rgba(0,0,0,.12); transform-origin: top left; width: 794px; }
+  .paper iframe { width: 794px; height: 1123px; border: 0; display: block; }
+  .paper-outer { overflow: hidden; }
+  .close-preview { display: none; }
+
+  .success { text-align: center; padding: 30px 22px; }
+  .success .ok { width: 64px; height: 64px; border-radius: 50%; background: var(--green-soft); color: var(--green); display: grid; place-items: center; font-size: 32px; margin: 0 auto 12px; }
+  .success h2 { justify-content: center; }
+  .success .actions { display: grid; gap: 10px; margin-top: 18px; }
+
+  @media (max-width: 1100px) {
+    .layout { grid-template-columns: 1fr; max-width: 680px; }
+    .preview-col { display: none; position: fixed; inset: 0; z-index: 50; background: rgba(17,24,39,.7); padding: 16px; overflow: auto; top: 0; }
+    .preview-col.open { display: block; }
+    .preview-col .preview-head { color: #fff; }
+    .preview-col .preview-head span { color: #D1D5DB; }
+    .close-preview { display: inline-block; background: #fff; border: 0; border-radius: 999px; padding: 8px 14px; font-weight: 700; cursor: pointer; }
+    .btn-preview-mobile { display: inline-block; }
+  }
+  @media (max-width: 560px) {
+    .layout { padding: 14px 12px 60px; }
+    .card { padding: 18px 16px; }
+    .card .sub { margin-left: 0; }
+    .programs { grid-template-columns: 1fr; }
+    .grid2 { grid-template-columns: 1fr; gap: 0; }
+    .star span { font-size: 36px; }
+  }
+</style>
+</head>
+<body>
+<div style="background:#FEF9C3;color:#713F12;font:600 13px system-ui;padding:8px 16px;text-align:center">PRATINJAU CONTOH — data fiktif, tidak tersimpan ke mana pun. Tombol kirim membuka jendela cetak (pilih "Simpan sebagai PDF").</div>
+<header class="topbar">
+  <div class="logo" id="logo">TBS</div>
+  <div>
+    <h1 id="brand">Taman Belajar Sedjati</h1>
+    <p>Formulir Raport Perkembangan Belajar · untuk tutor</p>
+  </div>
+  <div class="spacer"></div>
+  <button type="button" class="btn-preview-mobile" id="openPreview">Lihat raport</button>
+</header>
+
+<main class="layout">
+  <div>
+    <div id="draftNotice" class="notice info hidden">
+      Draf raport sebelumnya dipulihkan dari perangkat ini.
+      <button type="button" class="btn-link" id="clearDraft">Mulai dari kosong</button>
+    </div>
+    <div id="loadError" class="notice error hidden"></div>
+
+    <form id="form" novalidate>
+      <section class="card">
+        <h2><span class="num">1</span>Identitas</h2>
+        <p class="sub">Pilih program kelas terlebih dahulu. Indikator penilaian menyesuaikan program.</p>
+        <div class="programs" id="programs" role="radiogroup" aria-label="Program kelas"></div>
+
+        <div class="field" data-f="nama">
+          <label for="nama">Nama ananda</label>
+          <input id="nama" name="nama" autocomplete="off" placeholder="Nama lengkap murid">
+          <div class="err">Nama ananda wajib diisi.</div>
+        </div>
+        <div class="grid2">
+          <div class="field">
+            <label for="level">Level / kelompok <span class="opt">(opsional)</span></label>
+            <input id="level" name="level" autocomplete="off" placeholder="mis. Level 2 / Juz 30">
+          </div>
+          <div class="field" data-f="tutor">
+            <label for="tutor">Nama tutor</label>
+            <input id="tutor" name="tutor" list="tutorList" autocomplete="off" placeholder="mis. Kak Aisyah">
+            <datalist id="tutorList"></datalist>
+            <div class="err">Nama tutor wajib diisi.</div>
+          </div>
+        </div>
+        <div class="grid2">
+          <div class="field" data-f="periode">
+            <label for="periode">Periode</label>
+            <input id="periode" name="periode" autocomplete="off">
+            <div class="err">Periode wajib diisi.</div>
+          </div>
+          <div class="field" data-f="tanggal">
+            <label for="tanggal">Tanggal raport</label>
+            <input id="tanggal" name="tanggal" type="date">
+            <div class="err">Tanggal wajib diisi.</div>
+          </div>
+        </div>
+        <div class="field" data-f="hadir">
+          <span class="lbl">Kehadiran <span class="opt">(opsional)</span></span>
+          <div class="inline">
+            <input id="hadir" name="hadir" type="number" min="0" inputmode="numeric" aria-label="Jumlah hadir">
+            <span>hadir dari</span>
+            <input id="totalPertemuan" name="totalPertemuan" type="number" min="0" inputmode="numeric" aria-label="Total pertemuan">
+            <span>pertemuan</span>
+          </div>
+          <div class="err">Jumlah hadir tidak boleh lebih dari total pertemuan.</div>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2><span class="num">2</span>Penilaian indikator</h2>
+        <p class="sub">Beri bintang 1–5 untuk setiap indikator. Keterangan singkat membantu orang tua memahami penilaian.</p>
+        <div class="legend-box" id="legend"></div>
+        <div id="indicators"></div>
+      </section>
+
+      <section class="card">
+        <h2><span class="num">3</span>Catatan perkembangan</h2>
+        <p class="sub">Tulis dengan bahasa yang hangat dan mudah dipahami orang tua.</p>
+        <div id="notes"></div>
+      </section>
+
+      <section class="card">
+        <h2><span class="num">4</span>Kirim raport</h2>
+        <p class="sub" id="sendInfo">Raport tersimpan untuk direview admin, lalu PDF langsung terunduh.</p>
+        <div class="field" data-f="kodeTutor">
+          <label for="kodeTutor">Kode tutor</label>
+          <input id="kodeTutor" name="kodeTutor" autocomplete="off" autocapitalize="characters" placeholder="Kode dari admin">
+          <div class="err">Kode tutor wajib diisi.</div>
+        </div>
+        <div id="submitError" class="notice error hidden" role="alert"></div>
+        <button class="btn btn-primary" id="submitBtn" type="submit">Simpan &amp; Buat PDF</button>
+      </section>
+    </form>
+
+    <section class="card success hidden" id="success" aria-live="polite">
+      <div class="ok">✓</div>
+      <h2>Raport tersimpan</h2>
+      <p class="muted" id="successText"></p>
+      <div class="actions">
+        <button type="button" class="btn btn-primary" id="downloadAgain">Unduh PDF</button>
+        <button type="button" class="btn btn-ghost" id="nextStudent">Isi raport murid berikutnya</button>
+      </div>
+    </section>
+  </div>
+
+  <aside class="preview-col" id="previewCol" aria-label="Pratinjau raport">
+    <div class="preview-head">
+      <div><b>Pratinjau raport</b><br><span>Berubah otomatis saat formulir diisi</span></div>
+      <button type="button" class="close-preview" id="closePreview">Tutup</button>
+    </div>
+    <div class="paper-wrap" id="paperWrap">
+      <div class="paper-outer" id="paperOuter"><div class="paper" id="paper"><iframe id="frame" title="Pratinjau raport"></iframe></div></div>
+    </div>
+  </aside>
+</main>
+
+<script>
+(function () {
+  var seed = {"raportId":"R261212-CNTH","program":"bahasa","nama":"Aisyah Putri Ramadhani","level":"Level 2 (Elementary)","tutor":"Kak Aisyah","periode":"Semester 1 · 2026/2027","tanggal":"2026-12-12","hadir":22,"totalPertemuan":24,"nilai":[{"bintang":5,"ket":"Menguasai ±150 kosakata tema keluarga, hewan, dan sekolah."},{"bintang":4,"ket":"Pengucapan sudah jelas; bunyi \"th\" masih perlu latihan."},{"bintang":4,"ket":"Lancar membaca cerita pendek dan menjawab pertanyaannya."},{"bintang":3,"ket":"Menulis kalimat sederhana, masih tertukar ejaan beberapa kata."},{"bintang":4,"ket":"Berani memperkenalkan diri dan bercerita di depan kelas."}],"kekuatan":"Aisyah sangat antusias dan cepat menghafal kosakata baru. Ia selalu aktif bertanya dan senang membantu teman yang kesulitan.","perkembangan":"Di awal semester Aisyah masih malu berbicara. Sekarang ia berani bercerita tentang keluarganya dalam bahasa Inggris dengan kalimat sederhana.","fokus":"Latihan menulis paragraf pendek (3–5 kalimat) dan memperbaiki ejaan. Di rumah, ajak Aisyah membaca satu cerita pendek berbahasa Inggris setiap akhir pekan.","catatan":"Terima kasih atas dukungan Ayah dan Bunda. Aisyah anak yang ceria dan semangat belajarnya menular ke teman-temannya. Pertahankan, Aisyah!","bintang":[5,4,4,3,4]};
+  try { if (!localStorage.getItem('raportSedjati.draft.v1')) localStorage.setItem('raportSedjati.draft.v1', JSON.stringify(seed)); } catch (e) {}
+  try { if (!localStorage.getItem('raportSedjati.kodeTutor')) localStorage.setItem('raportSedjati.kodeTutor', 'CONTOH'); } catch (e) {}
+  var api = {
+    getBootstrap: function () { return {"nama_lembaga":"Taman Belajar Sedjati","alamat":"","kota":"Yogyakarta","nama_penanggung_jawab":"","jabatan_penanggung_jawab":"Kepala Taman Belajar Sedjati","periode_aktif":"Semester 1 · 2026/2027","pdf_langsung_untuk_tutor":"ya","tutors":["Kak Aisyah","Kak Dini","Ustadzah Rina","Kak Fajar"],"limits":{"field":80,"ket":120,"catatan":350}}; },
+    submitReport: function (d) { return { ok: true, raportId: 'CONTOH-001', pdf: null, printPreview: true }; }
+  };
+  function runner(ok, fail) {
+    var r = { withSuccessHandler: function (f) { return runner(f, fail); }, withFailureHandler: function (f) { return runner(ok, f); } };
+    Object.keys(api).forEach(function (k) {
+      r[k] = function () { var a = arguments; setTimeout(function () { try { ok && ok(api[k].apply(null, a)); } catch (e) { fail && fail(e); } }, 300); };
+    });
+    return r;
+  }
+  window.google = { script: { get run() { return runner(); } } };
+})();
+</script>
+<script>var RAPORT = (function raportLib_() {
+  var PROGRAMS = [
+    {
+      key: 'bahasa',
+      label: 'Kelas Bahasa',
+      color: '#2563EB',
+      soft: '#DBEAFE',
+      indikator: [
+        { nama: 'Vocabulary', desc: 'Mengenal, mengingat, dan memakai kosakata sesuai tema.' },
+        { nama: 'Pronunciation', desc: 'Ketepatan pengucapan kata dan kalimat.' },
+        { nama: 'Reading', desc: 'Membaca teks dengan lancar dan memahami isinya.' },
+        { nama: 'Writing', desc: 'Menulis kata, kalimat, dan teks sederhana dengan tepat.' },
+        { nama: 'Speaking', desc: 'Berani dan lancar berbicara dalam percakapan sederhana.' }
+      ]
+    },
+    {
+      key: 'tahfidz',
+      label: 'Kelas Tahfidz',
+      color: '#15803D',
+      soft: '#DCFCE7',
+      indikator: [
+        { nama: 'Capaian Hafalan', desc: 'Jumlah surat/ayat yang dihafal dibandingkan target.' },
+        { nama: 'Kelancaran Hafalan', desc: 'Menyetorkan hafalan dengan lancar tanpa banyak tersendat.' },
+        { nama: 'Tajwid dan Makhraj', desc: 'Ketepatan hukum bacaan dan pengucapan huruf hijaiyah.' },
+        { nama: "Muroja'ah", desc: 'Konsisten mengulang dan menjaga hafalan yang sudah dimiliki.' }
+      ]
+    },
+    {
+      key: 'tka',
+      label: 'Kelas TKA',
+      color: '#C2410C',
+      soft: '#FFEDD5',
+      indikator: [
+        { nama: 'Memahami Bacaan Panjang', desc: 'Menemukan ide pokok dan informasi penting dari teks panjang.' },
+        { nama: 'Kosakata Literasi', desc: 'Memahami makna kata dan istilah sesuai konteks bacaan.' },
+        { nama: 'Numerasi Dasar', desc: 'Operasi hitung dasar dengan cepat dan tepat.' },
+        { nama: 'Kemampuan Numerasi', desc: 'Menerapkan konsep matematika untuk memecahkan masalah.' },
+        { nama: 'Memahami Soal Numerasi', desc: 'Memahami maksud soal cerita dan memilih langkah penyelesaian.' }
+      ]
+    }
+  ];
+
+  // Satu bintang = satu tingkat perkembangan. Indeks 0 tidak dipakai.
+  var STAR_LABELS = ['', 'Perlu bimbingan', 'Mulai berkembang', 'Berkembang sesuai harapan',
+    'Berkembang sangat baik', 'Istimewa'];
+
+  var CATATAN = [
+    { key: 'kekuatan', label: 'Kekuatan Ananda',
+      hint: 'Hal yang sudah dikuasai dengan baik dan sikap belajar yang menonjol.' },
+    { key: 'perkembangan', label: 'Perkembangan Ananda',
+      hint: 'Kemajuan yang terlihat dibandingkan awal semester.' },
+    { key: 'fokus', label: 'Fokus Semester Depan',
+      hint: 'Target belajar berikutnya dan saran latihan di rumah.' },
+    { key: 'catatan', label: 'Catatan Tutor',
+      hint: 'Pesan pribadi tutor untuk ananda dan orang tua.' }
+  ];
+
+  var BULAN = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus',
+    'September', 'Oktober', 'November', 'Desember'];
+
+  function findProgram(keyOrLabel) {
+    var k = String(keyOrLabel || '').trim().toLowerCase();
+    for (var i = 0; i < PROGRAMS.length; i++) {
+      if (PROGRAMS[i].key === k || PROGRAMS[i].label.toLowerCase() === k) return PROGRAMS[i];
+    }
+    return null;
+  }
+
+  function esc(s) {
+    return String(s == null ? '' : s)
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+  }
+
+  function para(s) {
+    var t = String(s == null ? '' : s).trim();
+    return t ? esc(t).replace(/\r?\n/g, '<br>') : '<span style="color:#9CA3AF">&ndash;</span>';
+  }
+
+  function formatTanggal(iso) {
+    var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(iso || ''));
+    if (!m) return esc(iso || '');
+    return Number(m[3]) + ' ' + BULAN[Number(m[2]) - 1] + ' ' + m[1];
+  }
+
+  function stars(n, size) {
+    var out = '';
+    for (var i = 1; i <= 5; i++) {
+      out += '<span style="color:' + (i <= n ? '#F59E0B' : '#E5E7EB') + ';font-size:' + size +
+        'px;line-height:1;">&#9733;</span>';
+    }
+    return out;
+  }
+
+  /**
+   * data: { program, nama, level, tutor, periode, tanggal (yyyy-mm-dd), hadir, totalPertemuan,
+   *         nilai: [{ nama?, bintang, ket }], kekuatan, perkembangan, fokus, catatan, raportId? }
+   * settings: { nama_lembaga, alamat, kota, logo_src, nama_penanggung_jawab, jabatan_penanggung_jawab }
+   * Return: dokumen HTML lengkap. Tata letak memakai tabel (bukan flex/grid)
+   * karena konverter PDF Apps Script hanya mendukung CSS dasar.
+   */
+  function render(data, settings) {
+    data = data || {};
+    settings = settings || {};
+    var prog = findProgram(data.program) || PROGRAMS[0];
+    var c = prog.color, soft = prog.soft;
+    var lembaga = settings.nama_lembaga || 'Taman Belajar Sedjati';
+    var nilai = data.nilai || [];
+
+    var logo = settings.logo_src
+      ? '<img src="' + esc(settings.logo_src) + '" style="width:64px;height:64px;" alt="">'
+      : '<table cellspacing="0" cellpadding="0" style="width:64px;height:64px;"><tr>' +
+        '<td style="width:64px;height:64px;background:#15803D;color:#fff;text-align:center;' +
+        'vertical-align:middle;font-weight:bold;font-size:20px;border-radius:14px;">TBS</td></tr></table>';
+
+    var kehadiran = '';
+    if (data.hadir !== '' && data.hadir != null && data.totalPertemuan) {
+      kehadiran = esc(data.hadir) + ' dari ' + esc(data.totalPertemuan) + ' pertemuan';
+    } else if (data.hadir !== '' && data.hadir != null) {
+      kehadiran = esc(data.hadir) + ' pertemuan';
+    }
+
+    var rows = '';
+    for (var i = 0; i < prog.indikator.length; i++) {
+      var ind = prog.indikator[i];
+      var v = nilai[i] || {};
+      var b = Math.max(0, Math.min(5, Number(v.bintang) || 0));
+      var bg = i % 2 ? '#FAFAF9' : '#FFFFFF';
+      rows +=
+        '<tr>' +
+        '<td style="' + cell(bg) + 'width:26px;text-align:center;color:#6B7280;">' + (i + 1) + '</td>' +
+        '<td style="' + cell(bg) + 'width:210px;">' +
+          '<div style="font-weight:bold;color:#111827;">' + esc(v.nama || ind.nama) + '</div>' +
+          '<div style="font-size:9px;color:#6B7280;margin-top:2px;">' + esc(ind.desc) + '</div></td>' +
+        '<td style="' + cell(bg) + 'width:118px;text-align:center;">' +
+          '<div>' + stars(b, 17) + '</div>' +
+          '<div style="font-size:9px;color:' + (b ? c : '#9CA3AF') + ';font-weight:bold;margin-top:3px;">' +
+          (b ? esc(STAR_LABELS[b]) : 'Belum dinilai') + '</div></td>' +
+        '<td style="' + cell(bg) + 'color:#374151;">' + para(v.ket) + '</td>' +
+        '</tr>';
+    }
+
+    var legend = '';
+    for (var s = 1; s <= 5; s++) {
+      legend += '<td style="padding:0 8px 0 0;font-size:8.5px;color:#6B7280;white-space:nowrap;">' +
+        stars(s, 8) + '&nbsp;' + esc(STAR_LABELS[s]) + '</td>';
+    }
+
+    function box(key) {
+      var cat = null;
+      for (var j = 0; j < CATATAN.length; j++) if (CATATAN[j].key === key) cat = CATATAN[j];
+      var pad = (key === 'kekuatan' || key === 'fokus') ? '0 6px 12px 0' : '0 0 12px 6px';
+      return '<td style="width:50%;vertical-align:top;padding:' + pad + ';">' +
+        '<table cellspacing="0" cellpadding="0" style="width:100%;border:1px solid #E5E7EB;border-radius:10px;">' +
+        '<tr><td style="background:' + soft + ';color:' + c + ';font-weight:bold;font-size:11.5px;' +
+        'padding:8px 11px;border-radius:10px 10px 0 0;">' + esc(cat.label) + '</td></tr>' +
+        '<tr><td style="padding:9px 11px 11px 11px;font-size:11px;line-height:1.55;color:#1F2937;height:96px;' +
+        'vertical-align:top;">' + para(data[key]) + '</td></tr></table></td>';
+    }
+
+    var tempatTanggal = (settings.kota ? esc(settings.kota) + ', ' : '') + formatTanggal(data.tanggal);
+    var pj = settings.nama_penanggung_jawab || '';
+
+    return '<!DOCTYPE html><html lang="id"><head><meta charset="utf-8">' +
+      '<title>Raport ' + esc(prog.label) + ' - ' + esc(data.nama || '') + '</title>' +
+      '<style>' +
+      '@page { size: A4; margin: 0; }' +
+      'body { font-family: Arial, Helvetica, sans-serif; font-size: 10.5px; color: #1F2937; margin: 0; padding: 36px 46px 30px; }' +
+      'table { border-collapse: separate; }' +
+      '</style></head><body>' +
+
+      // ---- Kop
+      '<table cellspacing="0" cellpadding="0" style="width:100%;border-bottom:3px solid ' + c + ';">' +
+      '<tr><td style="width:76px;padding:0 0 10px 0;vertical-align:middle;">' + logo + '</td>' +
+      '<td style="vertical-align:middle;padding:0 0 10px 0;">' +
+        '<div style="font-size:17px;font-weight:bold;color:#14532D;letter-spacing:.5px;">' +
+        esc(lembaga.toUpperCase()) + '</div>' +
+        (settings.alamat ? '<div style="font-size:9px;color:#6B7280;margin-top:2px;">' + esc(settings.alamat) + '</div>' : '') +
+        '<div style="font-size:12px;font-weight:bold;color:#1F2937;margin-top:5px;">Laporan Perkembangan Belajar</div></td>' +
+      '<td style="text-align:right;vertical-align:middle;padding:0 0 10px 0;">' +
+        '<span style="display:inline-block;background:' + c + ';color:#fff;font-weight:bold;font-size:11px;' +
+        'padding:6px 12px;border-radius:20px;">' + esc(prog.label) + '</span>' +
+        '<div style="font-size:9.5px;color:#6B7280;margin-top:6px;">' + esc(data.periode || '') + '</div></td></tr></table>' +
+
+      // ---- Identitas
+      '<table cellspacing="0" cellpadding="0" style="width:100%;margin-top:12px;background:#F9FAFB;' +
+      'border:1px solid #E5E7EB;border-radius:10px;"><tr><td style="padding:10px 12px;">' +
+      '<table cellspacing="0" cellpadding="0" style="width:100%;font-size:11px;">' +
+      idRow('Nama Ananda', '<b style="font-size:12px;color:#111827;">' + esc(data.nama || '') + '</b>',
+        'Tutor', esc(data.tutor || '')) +
+      idRow('Program', esc(prog.label) + (data.level ? ' &middot; ' + esc(data.level) : ''),
+        'Kehadiran', kehadiran || '<span style="color:#9CA3AF">&ndash;</span>') +
+      '</table></td></tr></table>' +
+
+      // ---- Penilaian
+      sectionTitle('Penilaian Perkembangan', c) +
+      '<table cellspacing="0" cellpadding="0" style="width:100%;border:1px solid #E5E7EB;border-radius:10px;">' +
+      '<tr>' +
+      head('No', 'center') + head('Indikator', 'left') + head('Penilaian', 'center') + head('Keterangan Tutor', 'left') +
+      '</tr>' + rows + '</table>' +
+      '<table cellspacing="0" cellpadding="0" style="margin-top:6px;"><tr>' + legend + '</tr></table>' +
+
+      // ---- Catatan
+      sectionTitle('Catatan Perkembangan', c) +
+      '<table cellspacing="0" cellpadding="0" style="width:100%;">' +
+      '<tr>' + box('kekuatan') + box('perkembangan') + '</tr>' +
+      '<tr>' + box('fokus') + box('catatan') + '</tr></table>' +
+
+      // ---- Tanda tangan
+      '<table cellspacing="0" cellpadding="0" style="width:100%;margin-top:14px;font-size:11px;"><tr>' +
+      '<td style="width:50%;text-align:center;vertical-align:top;">' +
+        '<div>&nbsp;</div><div>Tutor,</div><div style="height:44px;"></div>' +
+        '<div style="font-weight:bold;text-decoration:underline;">' + esc(data.tutor || '') + '</div></td>' +
+      '<td style="width:50%;text-align:center;vertical-align:top;">' +
+        '<div>' + tempatTanggal + '</div><div>' + esc(settings.jabatan_penanggung_jawab || 'Mengetahui,') + '</div>' +
+        '<div style="height:44px;"></div>' +
+        '<div style="font-weight:bold;text-decoration:underline;">' +
+        (pj ? esc(pj) : '&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;') +
+        '</div></td></tr></table>' +
+
+      '<div style="margin-top:18px;border-top:1px solid #E5E7EB;padding-top:7px;font-size:8.5px;color:#9CA3AF;">' +
+      'Penilaian bintang menggambarkan tahap perkembangan ananda, bukan peringkat di kelas.' +
+      (data.raportId ? ' &middot; No. ' + esc(data.raportId) : '') + '</div>' +
+      '</body></html>';
+
+    function cell(bg) {
+      return 'background:' + bg + ';padding:8px 9px;border-top:1px solid #F3F4F6;vertical-align:middle;font-size:10.5px;';
+    }
+    function head(t, align) {
+      return '<td style="background:' + soft + ';color:' + c + ';font-weight:bold;font-size:10px;' +
+        'padding:8px 9px;text-align:' + align + ';">' + t + '</td>';
+    }
+    function idRow(l1, v1, l2, v2) {
+      var lab = 'color:#6B7280;padding:3px 8px 3px 0;white-space:nowrap;width:80px;';
+      return '<tr><td style="' + lab + '">' + l1 + '</td><td style="padding:3px 16px 3px 0;">' + v1 + '</td>' +
+        '<td style="' + lab + '">' + l2 + '</td><td style="padding:3px 0;">' + v2 + '</td></tr>';
+    }
+  }
+
+  function sectionTitle(t, c) {
+    return '<div style="margin:14px 0 8px 0;font-size:12.5px;font-weight:bold;color:#111827;">' +
+      '<span style="display:inline-block;width:4px;height:12px;background:' + c + ';margin-right:6px;' +
+      'vertical-align:-1px;"></span>' + t + '</div>';
+  }
+
+  return {
+    PROGRAMS: PROGRAMS,
+    STAR_LABELS: STAR_LABELS,
+    CATATAN: CATATAN,
+    findProgram: findProgram,
+    formatTanggal: formatTanggal,
+    render: render
+  };
+})();</script>
+<script>
+(function () {
+  var DRAFT_KEY = 'raportSedjati.draft.v1';
+  var CODE_KEY = 'raportSedjati.kodeTutor';
+  var settings = { nama_lembaga: 'Taman Belajar Sedjati', limits: { field: 80, ket: 120, catatan: 350 } };
+  var state = { program: '', bintang: [] };
+  var lastPdf = null;
+  var $ = function (id) { return document.getElementById(id); };
+  var form = $('form');
+
+  // ---------- Program cards
+  RAPORT.PROGRAMS.forEach(function (p) {
+    var d = document.createElement('div');
+    d.className = 'prog';
+    d.style.setProperty('--pc', p.color);
+    d.style.setProperty('--ps', p.soft);
+    d.innerHTML = '<input type="radio" name="program" id="p_' + p.key + '" value="' + p.key + '">' +
+      '<label for="p_' + p.key + '"><b><i class="dot" style="background:' + p.color + '"></i>' + p.label + '</b>' +
+      '<span>' + p.indikator.length + ' indikator</span></label>';
+    $('programs').appendChild(d);
+  });
+  $('programs').addEventListener('change', function (e) {
+    if (e.target.name === 'program') setProgram(e.target.value, false);
+  });
+
+  // ---------- Legend
+  $('legend').innerHTML = RAPORT.STAR_LABELS.slice(1).map(function (l, i) {
+    return '<div><span class="s">' + '★★★★★'.slice(0, i + 1) + '</span><span>' + l + '</span></div>';
+  }).join('');
+
+  // ---------- Notes
+  RAPORT.CATATAN.forEach(function (c) {
+    var f = document.createElement('div');
+    f.className = 'field';
+    f.setAttribute('data-f', c.key);
+    f.innerHTML = '<label for="n_' + c.key + '">' + c.label + '</label>' +
+      '<p class="hint">' + c.hint + '</p>' +
+      '<textarea id="n_' + c.key + '" name="' + c.key + '" rows="4"></textarea>' +
+      '<div class="count" data-count="n_' + c.key + '"></div>' +
+      '<div class="err">' + c.label + ' wajib diisi.</div>';
+    $('notes').appendChild(f);
+  });
+
+  function setProgram(key, keepValues) {
+    var p = RAPORT.findProgram(key);
+    if (!p) return;
+    state.program = p.key;
+    document.documentElement.style.setProperty('--accent', p.color);
+    document.documentElement.style.setProperty('--accent-soft', p.soft);
+    $('p_' + p.key).checked = true;
+    var oldKet = keepValues ? collectKet() : [];
+    if (!keepValues) state.bintang = [];
+    state.bintang = state.bintang.slice(0, p.indikator.length);
+    var html = p.indikator.map(function (ind, i) {
+      var stars = '';
+      for (var s = 1; s <= 5; s++) {
+        stars += '<label class="star" data-i="' + i + '" data-s="' + s + '">' +
+          '<input type="radio" name="b' + i + '" value="' + s + '" aria-label="' + s + ' bintang: ' + RAPORT.STAR_LABELS[s] + '">' +
+          '<span aria-hidden="true">★</span></label>';
+      }
+      return '<div class="ind" id="ind' + i + '">' +
+        '<div class="ind-head"><div><b>' + (i + 1) + '. ' + ind.nama + '</b><p>' + ind.desc + '</p></div></div>' +
+        '<fieldset class="stars"><legend>Penilaian ' + ind.nama + '</legend>' + stars + '</fieldset>' +
+        '<div class="level" id="lv' + i + '">Pilih bintang</div>' +
+        '<div class="field"><input id="k' + i + '" placeholder="Keterangan singkat (opsional)" maxlength="' + settings.limits.ket + '"></div>' +
+        '<div class="err" style="display:none" id="e' + i + '">Pilih bintang untuk indikator ini.</div>' +
+        '</div>';
+    }).join('');
+    $('indicators').innerHTML = html;
+    oldKet.forEach(function (k, i) { if ($('k' + i)) $('k' + i).value = k; });
+    p.indikator.forEach(function (_, i) { paintStars(i); });
+    update();
+  }
+
+  function collectKet() {
+    var out = [], i = 0;
+    while ($('k' + i)) { out.push($('k' + i).value); i++; }
+    return out;
+  }
+
+  function paintStars(i, hover) {
+    var v = state.bintang[i] || 0;
+    var stars = document.querySelectorAll('.star[data-i="' + i + '"]');
+    for (var s = 0; s < stars.length; s++) {
+      var n = s + 1;
+      stars[s].classList.toggle('on', !hover && n <= v);
+      stars[s].classList.toggle('hover', !!hover && n <= hover);
+      stars[s].querySelector('input').checked = (n === v);
+    }
+    var lv = $('lv' + i);
+    if (lv) {
+      var shown = hover || v;
+      lv.textContent = shown ? shown + ' bintang · ' + RAPORT.STAR_LABELS[shown] : 'Pilih bintang';
+      lv.classList.toggle('set', !!v);
+    }
+  }
+
+  $('indicators').addEventListener('change', function (e) {
+    var m = /^b(\d+)$/.exec(e.target.name || '');
+    if (!m) return;
+    var i = Number(m[1]);
+    state.bintang[i] = Number(e.target.value);
+    $('ind' + i).classList.remove('invalid');
+    $('e' + i).style.display = 'none';
+    paintStars(i);
+    update();
+  });
+  $('indicators').addEventListener('mouseover', function (e) {
+    var st = e.target.closest && e.target.closest('.star');
+    if (st) paintStars(Number(st.getAttribute('data-i')), Number(st.getAttribute('data-s')));
+  });
+  $('indicators').addEventListener('mouseout', function (e) {
+    var st = e.target.closest && e.target.closest('.star');
+    if (st) paintStars(Number(st.getAttribute('data-i')));
+  });
+
+  // ---------- Data
+  function val(id) { return ($(id) && $(id).value || '').trim(); }
+
+  function collect() {
+    var p = RAPORT.findProgram(state.program);
+    var nilai = [];
+    if (p) p.indikator.forEach(function (_, i) { nilai.push({ bintang: state.bintang[i] || 0, ket: val('k' + i) }); });
+    return {
+      program: state.program, nama: val('nama'), level: val('level'), tutor: val('tutor'),
+      periode: val('periode'), tanggal: val('tanggal'), hadir: val('hadir'), totalPertemuan: val('totalPertemuan'),
+      nilai: nilai, kekuatan: val('n_kekuatan'), perkembangan: val('n_perkembangan'),
+      fokus: val('n_fokus'), catatan: val('n_catatan')
+    };
+  }
+
+  function updateCounts() {
+    var max = settings.limits.catatan;
+    document.querySelectorAll('[data-count]').forEach(function (c) {
+      var len = ($(c.getAttribute('data-count')).value || '').length;
+      c.textContent = len + ' / ' + max;
+      c.classList.toggle('over', len > max);
+    });
+  }
+
+  var timer = null;
+  function update() {
+    updateCounts();
+    clearTimeout(timer);
+    timer = setTimeout(function () {
+      renderPreview();
+      saveDraft();
+    }, 150);
+  }
+
+  function renderPreview() {
+    var d = collect();
+    if (!d.program) d.program = RAPORT.PROGRAMS[0].key;
+    $('frame').srcdoc = RAPORT.render(d, settings);
+    fitPaper();
+  }
+
+  function fitPaper() {
+    var wrap = $('paperWrap');
+    var w = wrap.clientWidth - 36;
+    if (w <= 0) return;
+    var scale = Math.min(1, w / 794);
+    $('paper').style.transform = 'scale(' + scale + ')';
+    $('paperOuter').style.height = (1123 * scale) + 'px';
+    $('paperOuter').style.width = (794 * scale) + 'px';
+  }
+  window.addEventListener('resize', fitPaper);
+
+  form.addEventListener('input', function (e) {
+    var f = e.target.closest('.field');
+    if (f) f.classList.remove('invalid');
+    if (e.target.id === 'kodeTutor') { try { localStorage.setItem(CODE_KEY, e.target.value.trim()); } catch (x) {} }
+    update();
+  });
+
+  // ---------- Draft
+  function saveDraft() {
+    try {
+      var d = collect();
+      d.bintang = state.bintang;
+      localStorage.setItem(DRAFT_KEY, JSON.stringify(d));
+    } catch (e) {}
+  }
+  function loadDraft() {
+    try {
+      var d = JSON.parse(localStorage.getItem(DRAFT_KEY) || 'null');
+      if (!d || !d.program) return false;
+      ['nama', 'level', 'tutor', 'periode', 'tanggal', 'hadir', 'totalPertemuan'].forEach(function (k) { if (d[k] != null) $(k).value = d[k]; });
+      ['kekuatan', 'perkembangan', 'fokus', 'catatan'].forEach(function (k) { $('n_' + k).value = d[k] || ''; });
+      state.bintang = d.bintang || [];
+      setProgram(d.program, false);
+      state.bintang = d.bintang || [];
+      (d.nilai || []).forEach(function (v, i) { if ($('k' + i)) $('k' + i).value = v.ket || ''; paintStars(i); });
+      var filled = d.nama || d.kekuatan || (d.bintang || []).some(Boolean);
+      return !!filled;
+    } catch (e) { return false; }
+  }
+  $('clearDraft').addEventListener('click', function () {
+    resetStudent(true);
+    $('draftNotice').classList.add('hidden');
+  });
+
+  function resetStudent(full) {
+    ['nama', 'hadir'].forEach(function (k) { $(k).value = ''; });
+    if (full) ['level', 'totalPertemuan'].forEach(function (k) { $(k).value = ''; });
+    ['kekuatan', 'perkembangan', 'fokus', 'catatan'].forEach(function (k) { $('n_' + k).value = ''; });
+    state.bintang = [];
+    setProgram(state.program || RAPORT.PROGRAMS[0].key, false);
+    document.querySelectorAll('.invalid').forEach(function (x) { x.classList.remove('invalid'); });
+    try { localStorage.removeItem(DRAFT_KEY); } catch (e) {}
+    update();
+  }
+
+  // ---------- Validation
+  function validate(d) {
+    var bad = [];
+    function mark(key, ok) {
+      var f = form.querySelector('[data-f="' + key + '"]');
+      if (f) f.classList.toggle('invalid', !ok);
+      if (!ok) bad.push(f);
+    }
+    if (!d.program) { bad.push($('programs')); }
+    mark('nama', !!d.nama);
+    mark('tutor', !!d.tutor);
+    mark('periode', !!d.periode);
+    mark('tanggal', !!d.tanggal);
+    mark('hadir', !(d.hadir !== '' && d.totalPertemuan !== '' && Number(d.hadir) > Number(d.totalPertemuan)));
+    d.nilai.forEach(function (v, i) {
+      var ok = v.bintang >= 1;
+      $('ind' + i).classList.toggle('invalid', !ok);
+      $('e' + i).style.display = ok ? 'none' : 'block';
+      if (!ok) bad.push($('ind' + i));
+    });
+    ['kekuatan', 'perkembangan', 'fokus', 'catatan'].forEach(function (k) {
+      mark(k, !!d[k] && d[k].length <= settings.limits.catatan);
+    });
+    mark('kodeTutor', !!val('kodeTutor'));
+    bad = bad.filter(Boolean);
+    if (bad.length) bad[0].scrollIntoView({ behavior: 'smooth', block: 'center' });
+    return !bad.length;
+  }
+
+  // ---------- Submit
+  form.addEventListener('submit', function (e) {
+    e.preventDefault();
+    $('submitError').classList.add('hidden');
+    var d = collect();
+    if (!validate(d)) return;
+    d.kodeTutor = val('kodeTutor');
+    var btn = $('submitBtn');
+    btn.disabled = true;
+    btn.textContent = 'Menyimpan & membuat PDF…';
+    google.script.run
+      .withSuccessHandler(function (res) {
+        btn.disabled = false;
+        btn.innerHTML = 'Simpan &amp; Buat PDF';
+        onSaved(res, d);
+      })
+      .withFailureHandler(function (err) {
+        btn.disabled = false;
+        btn.innerHTML = 'Simpan &amp; Buat PDF';
+        var box = $('submitError');
+        box.textContent = (err && err.message ? err.message : String(err)).replace(/^Error:\s*/, '');
+        box.classList.remove('hidden');
+        box.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      })
+      .submitReport(d);
+  });
+
+  function onSaved(res, d) {
+    lastPdf = res.pdf || null;
+    form.classList.add('hidden');
+    $('draftNotice').classList.add('hidden');
+    $('success').classList.remove('hidden');
+    var txt = 'Raport ' + d.nama + ' (' + RAPORT.findProgram(d.program).label + ') tersimpan dengan No. ' + res.raportId + '.';
+    if (lastPdf) txt += ' PDF sudah diunduh ke perangkat ini.';
+    else if (res.printPreview) txt += ' Pilih "Simpan sebagai PDF" di jendela cetak.';
+    else txt += ' PDF akan dibuat admin setelah raport direview.';
+    $('successText').textContent = txt;
+    $('downloadAgain').classList.toggle('hidden', !lastPdf && !res.printPreview);
+    try { localStorage.removeItem(DRAFT_KEY); } catch (e) {}
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+    if (lastPdf) downloadPdf();
+    else if (res.printPreview) printPreview();
+  }
+
+  function downloadPdf() {
+    if (!lastPdf) return printPreview();
+    var bytes = atob(lastPdf.base64);
+    var arr = new Uint8Array(bytes.length);
+    for (var i = 0; i < bytes.length; i++) arr[i] = bytes.charCodeAt(i);
+    var url = URL.createObjectURL(new Blob([arr], { type: 'application/pdf' }));
+    var a = document.createElement('a');
+    a.href = url;
+    a.download = lastPdf.fileName;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(function () { URL.revokeObjectURL(url); }, 30000);
+  }
+  function printPreview() {
+    var w = $('frame').contentWindow;
+    w.focus();
+    w.print();
+  }
+  $('downloadAgain').addEventListener('click', downloadPdf);
+  $('nextStudent').addEventListener('click', function () {
+    resetStudent(false);
+    $('success').classList.add('hidden');
+    form.classList.remove('hidden');
+    lastPdf = null;
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+    $('nama').focus();
+  });
+
+  // ---------- Mobile preview
+  $('openPreview').addEventListener('click', function () {
+    $('previewCol').classList.add('open');
+    renderPreview();
+  });
+  $('closePreview').addEventListener('click', function () { $('previewCol').classList.remove('open'); });
+
+  // ---------- Init
+  function today() {
+    var d = new Date();
+    return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  }
+  function applySettings(s) {
+    Object.keys(s || {}).forEach(function (k) { settings[k] = s[k]; });
+    $('brand').textContent = settings.nama_lembaga || 'Taman Belajar Sedjati';
+    if (settings.logo_src) $('logo').innerHTML = '<img src="' + settings.logo_src.replace(/"/g, '&quot;') + '" alt="">';
+    $('tutorList').innerHTML = (settings.tutors || []).map(function (t) {
+      return '<option value="' + t.replace(/"/g, '&quot;') + '">';
+    }).join('');
+    if (!/^(ya|yes|y|true|1)$/i.test(settings.pdf_langsung_untuk_tutor || 'ya')) {
+      $('sendInfo').textContent = 'Raport tersimpan untuk direview admin. PDF dibuat oleh admin setelah review.';
+      $('submitBtn').innerHTML = 'Kirim raport';
+    }
+    document.querySelectorAll('#notes textarea').forEach(function (t) { t.setAttribute('maxlength', settings.limits.catatan + 50); });
+  }
+
+  try { $('kodeTutor').value = localStorage.getItem(CODE_KEY) || ''; } catch (e) {}
+  var restored = loadDraft();
+  if (restored) $('draftNotice').classList.remove('hidden');
+  if (!state.program) setProgram(RAPORT.PROGRAMS[0].key, false);
+  if (!$('tanggal').value) $('tanggal').value = today();
+
+  google.script.run
+    .withSuccessHandler(function (s) {
+      applySettings(s);
+      if (!$('periode').value) $('periode').value = settings.periode_aktif || '';
+      update();
+    })
+    .withFailureHandler(function (err) {
+      var box = $('loadError');
+      box.textContent = 'Pengaturan gagal dimuat: ' + (err && err.message ? err.message : err) +
+        '. Formulir tetap bisa diisi.';
+      box.classList.remove('hidden');
+      update();
+    })
+    .getBootstrap();
+  update();
+})();
+</script>
+</body>
+</html>
