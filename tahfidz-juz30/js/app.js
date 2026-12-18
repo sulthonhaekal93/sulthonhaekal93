@@ -97,11 +97,11 @@
     const prev = screen; screen = name;
     if (renderers[name]) renderers[name](opts || {});
     window.scrollTo(0, 0);
-    if (!(opts && opts.fromPop) && prev && name !== 'home' && name !== 'players') history.pushState({ s: name }, '');
+    if (!(opts && opts.fromPop) && prev && name !== 'home' && name !== 'players') { try { history.pushState({ s: name }, ''); } catch (e) { /* bingkai terbatas */ } }
   }
   window.addEventListener('popstate', async () => {
     if (screen === 'quiz') {
-      history.pushState({ s: 'quiz' }, '');
+      try { history.pushState({ s: 'quiz' }, ''); } catch (e) { /* */ }
       quitQuiz();
       return;
     }
@@ -609,7 +609,7 @@
   /* ================= mulai ================= */
   applyFont();
   window.addEventListener('online', () => online.flush());
-  history.replaceState({ s: null }, '');
+  try { history.replaceState({ s: null }, ''); } catch (e) { /* */ }
   go(me() ? 'home' : 'players');
   if (TJ.Online.validUrl(sheetUrl())) online.flush();
   if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {

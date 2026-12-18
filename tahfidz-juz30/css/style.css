@@ -34,7 +34,7 @@ code { background: #f1f5f9; padding: 1px 5px; border-radius: 6px; }
   direction: rtl; font-weight: 400; line-height: 2.1;
 }
 
-#app { overflow-x: clip; max-width: 560px; margin: 0 auto; padding: 14px 14px calc(30px + env(safe-area-inset-bottom)); }
+#app { overflow-x: clip; max-width: 560px; margin: 0 auto; padding: calc(14px + env(safe-area-inset-top)) 14px calc(30px + env(safe-area-inset-bottom)); }
 .screen { display: none; }
 .screen.active { display: block; animation: fadeIn .25s ease; }
 @keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
