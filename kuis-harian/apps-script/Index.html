@@ -1,0 +1,1805 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kebun Kuis Harian</title>
+<meta name="claude:search" content="Kuis harian interaktif untuk anak SD dalam tiga kelompok: Benih (kelas 1-2), Tunas (kelas 3-4), dan Bunga (kelas 5-6). Anak menjawab 20 soal per tahap tentang literasi, numerasi, bahasa, rukun iman dan islam, serta adab lewat pilihan ganda, benar-salah, isian, susun urutan, pasangkan, dan susun huruf, sementara tanaman di kebun tumbuh. Ada tantangan harian, papan juara, dan Ruang Guru untuk memantau anak serta menambah soal.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&family=Nunito:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: riang dan menyemangati, kalimat pendek untuk anak, tombol besar
+   IDEA: kebun sekolah: tiap materi adalah satu tanaman yang tumbuh dari benih sampai berbunga
+   PICTURE: petak kebun SVG dengan lima tanaman, matahari dan bukit; tanaman tumbuh sesuai tahap yang selesai
+   COLOUR and TYPE: kertas cerah #fff7e6, hijau daun #2f9e5b, kuning matahari #ffc83d, aksen koral #ff6f59; Baloo 2 + Nunito
+   LAYOUT: satu kolom 860px; kebun di atas, tantangan harian dan papan juara, lalu kartu materi; kuis memenuhi layar */
+:root{color-scheme:light dark;--bg:light-dark(#fff7e6,#10211a);--card:light-dark(#ffffff,#183126);--ink:light-dark(#1f2d27,#eef6ef);--mute:light-dark(#5e6f66,#a9bdb0);--line:light-dark(#efe2c6,#2a4638);--leaf:#2f9e5b;--leafd:light-dark(#237a45,#5cc888);--sun:#ffc83d;--coral:#ff6f59;--soft:light-dark(#fff1cf,#1f3a2d);--sky1:light-dark(#bfe6ff,#1b3550);--sky2:light-dark(#eaf7ff,#294a5c);--soil:light-dark(#8a5a3b,#5b3b27)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 Nunito,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Baloo 2",Nunito,sans-serif;line-height:1.05;margin:0;text-wrap:balance}
+h1{font-size:clamp(32px,6vw,48px)}h2{font-size:clamp(24px,4vw,32px)}h3{font-size:21px}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:0;border-radius:16px;min-height:48px;padding:10px 18px;font-weight:800;background:var(--soft)}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,summary:focus-visible{outline:3px solid var(--coral);outline-offset:2px}
+button:disabled{opacity:.45;cursor:default}
+a{color:var(--leafd);font-weight:800}
+.wrap{max-width:860px;margin:0 auto;padding:0 max(4vw,14px) 40px}
+header{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:14px max(4vw,14px);max-width:860px;margin:0 auto}
+.logo{display:flex;align-items:center;gap:8px;font:800 22px "Baloo 2",sans-serif;flex:1;background:none;padding:0;min-height:44px}
+.chip{display:inline-flex;align-items:center;gap:6px;background:var(--card);border:2px solid var(--line);border-radius:99px;padding:4px 12px;font-weight:800;font-size:15px;min-height:40px}
+.btn{background:var(--leaf);color:#fff;box-shadow:0 5px 0 #1f6e3f}
+.btn:active{transform:translateY(3px);box-shadow:0 2px 0 #1f6e3f}
+.btn.sun{background:var(--sun);color:#3a2a00;box-shadow:0 5px 0 #c99412}
+.btn.coral{background:var(--coral);box-shadow:0 5px 0 #c44a38}
+.ghost{background:transparent;border:2px solid var(--line)}
+.card{background:var(--card);border:2px solid var(--line);border-radius:24px;padding:18px}
+.garden{border-radius:28px;overflow:hidden;border:2px solid var(--line);background:var(--card)}
+.garden svg{display:block;width:100%;height:auto}
+.glabels{display:grid;gap:4px;padding:8px 10px 12px;text-align:center;font-weight:800;font-size:13px;color:var(--mute)}
+.hello{display:flex;justify-content:space-between;align-items:end;gap:12px;flex-wrap:wrap;margin:18px 0 12px}
+.hello p{margin:4px 0 0;color:var(--mute)}
+.duo{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:14px;margin:16px 0 22px}
+.daily{display:grid;grid-template-columns:auto minmax(0,1fr);gap:14px;align-items:center;background:var(--sun);color:#3a2a00;border-radius:26px;padding:18px}
+.daily p{margin:2px 0 8px;font-weight:700}
+.daily .btn{background:#2f9e5b}
+.lb{display:flex;flex-direction:column;justify-content:space-between;gap:8px;background:var(--leaf);color:#fff;border-radius:26px;padding:18px}
+.lb p{margin:0;font-weight:700;opacity:.92}
+.lb .btn{background:#fff;color:#1f6e3f;box-shadow:0 5px 0 #cfe8d8}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:14px}
+.mat{display:flex;flex-direction:column;gap:10px;border-top:8px solid var(--c)}
+.mat .top{display:flex;gap:12px;align-items:center}
+.ico{width:48px;height:48px;border-radius:14px;background:var(--c);display:grid;place-items:center;flex:none}
+.ico svg{width:28px;height:28px}
+.mat small{color:var(--mute);font-weight:700}
+.stages{display:grid;grid-template-columns:repeat(auto-fill,minmax(66px,1fr));gap:6px}
+.st{min-height:62px;padding:4px;border-radius:14px;font-size:13px;line-height:1.15;display:flex;flex-direction:column;align-items:center;justify-content:center;background:var(--soft);border:2px solid transparent}
+.st b{font-size:16px}.st.done{border-color:var(--c)}.st.lock{opacity:.5}
+.stars{color:#f0a500;letter-spacing:1px;font-size:13px}.stars i,.big i{font-style:normal;color:var(--line)}
+.pick{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:14px 0}
+.pick button{display:flex;flex-direction:column;align-items:center;padding:12px 8px 16px;background:var(--card);border:3px solid var(--line);border-radius:24px;min-height:200px}
+.pick svg{width:100%;max-width:130px;height:auto}
+.pick b{font:800 24px "Baloo 2",sans-serif}
+.players{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0 4px}
+.field{display:flex;flex-direction:column;gap:6px;margin:12px 0;font-weight:800}
+.field input,.field select,.field textarea{font-size:16px;border:2px solid var(--line);border-radius:14px;padding:11px 12px;background:var(--card);font-weight:600;min-height:48px}
+textarea{resize:vertical}
+.inline{display:flex;gap:8px;flex-wrap:wrap}.inline input{flex:1 1 180px;font-size:16px;border:2px solid var(--line);border-radius:14px;padding:11px 12px;background:var(--card);min-height:48px}
+.qtop{display:flex;align-items:center;gap:10px;margin:6px 0 14px}
+.bar{flex:1;display:flex;gap:3px}.bar i{flex:1;height:12px;border-radius:9px;background:var(--line)}
+.bar i.ok{background:var(--leaf)}.bar i.no{background:var(--coral)}.bar i.now{background:var(--sun)}
+.qcard{background:var(--card);border:2px solid var(--line);border-radius:28px;padding:clamp(16px,3vw,26px)}
+.tag{display:inline-block;background:var(--c);color:#fff;border-radius:99px;padding:3px 12px;font-weight:800;font-size:14px}
+.read{background:var(--soft);border-radius:18px;padding:14px 16px;margin:12px 0;white-space:pre-line;font-size:17px;border-left:6px solid var(--c)}
+.read b{display:block;font-size:13px;color:var(--mute)}
+details.read summary{cursor:pointer;font-weight:800;color:var(--mute);font-size:15px;min-height:28px}
+.qtext{font:700 clamp(21px,3.6vw,26px)/1.3 "Baloo 2",Nunito,sans-serif;margin:12px 0 16px}
+.opts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.opt{background:var(--soft);border:3px solid var(--line);min-height:64px;font-size:18px;text-align:start;padding:12px 14px}
+.opt:disabled{opacity:.6}.opt.ok,.opt.no{opacity:1}
+.opt.ok{background:#d9f5e3;border-color:var(--leaf);color:#14351f}.opt.no{background:#ffe1db;border-color:var(--coral);color:#4a140b}
+.bsbtn{min-height:96px;font:800 26px "Baloo 2",sans-serif}
+.zone{min-height:64px;border:3px dashed var(--line);border-radius:18px;padding:8px;display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:10px}
+.zone:empty::before{content:attr(data-h);color:var(--mute);font-weight:700;padding:0 6px}
+.tile{background:var(--card);border:3px solid var(--line);border-radius:14px;min-height:48px;padding:8px 14px;font-size:17px}
+.zone.ans .tile{border-color:var(--c);background:var(--soft)}
+.slots{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:6px 0 14px}
+.slot{width:44px;height:54px;border-radius:12px;border:3px solid var(--line);display:grid;place-items:center;font:800 24px "Baloo 2",sans-serif;background:var(--soft);padding:0;min-height:0}
+.letters{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+.letters .tile{width:52px;font:800 24px "Baloo 2",sans-serif;padding:0}
+.pairs{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.pairs div{display:flex;flex-direction:column;gap:8px}
+.pairs .tile{text-align:start;font-size:16px}
+.pairs .sel{border-color:var(--sun);background:#fff3c4;color:#3a2a00}
+.pairs [data-p]{position:relative;padding-inline-start:38px}
+.pairs [data-p]::before{content:attr(data-p);position:absolute;left:8px;top:50%;translate:0 -50%;width:22px;height:22px;border-radius:50%;background:var(--c);color:#fff;font-size:13px;display:grid;place-items:center}
+.isi{display:flex;gap:10px;flex-wrap:wrap}.isi input{flex:1 1 200px;font-size:22px;border:3px solid var(--line);border-radius:16px;padding:10px 14px;background:var(--soft);min-height:56px}
+.act{display:flex;justify-content:flex-end;gap:10px;margin-top:16px;flex-wrap:wrap}
+.fb{margin-top:16px;border-radius:20px;padding:14px 16px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:center}
+.fb.ok{background:#d9f5e3;color:#14351f}.fb.no{background:#ffe8e2;color:#4a140b}
+.fb h3{font-size:24px}.fb p{margin:2px 0 0;font-weight:700}
+.say{background:transparent;border:2px solid var(--line);min-height:40px;padding:4px 12px;font-size:14px}
+.done{text-align:center;padding:10px 0}
+.done svg{width:min(260px,70%);height:auto}
+.big{font:800 clamp(40px,8vw,60px) "Baloo 2",sans-serif;color:#f0a500;letter-spacing:4px}
+.grow{transform-box:fill-box;transform-origin:50% 100%;animation:grow 1.1s cubic-bezier(.3,1.4,.5,1) both}
+@keyframes grow{from{transform:scaleY(.2);opacity:.3}to{transform:none;opacity:1}}
+@keyframes pop{50%{transform:scale(1.06)}}
+.pop{animation:pop .35s}
+@media(prefers-reduced-motion:reduce){.grow,.pop{animation:none}}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}
+.tabs button.on{background:var(--leaf);color:#fff}
+.podium{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;align-items:end;margin:18px 0 12px}
+.pod{text-align:center;display:flex;flex-direction:column;align-items:center;gap:6px}
+.pod .nm{font-weight:800;overflow-wrap:anywhere;line-height:1.2}
+.pod .blk{width:100%;border-radius:18px 18px 6px 6px;display:grid;place-items:center;color:#3a2a00;font:800 30px "Baloo 2",sans-serif}
+.medal{width:46px;height:46px;border-radius:50%;display:grid;place-items:center;font:800 22px "Baloo 2",sans-serif;color:#3a2a00}
+.rank{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:10px;align-items:center;padding:10px 12px;border-radius:16px;background:var(--card);border:2px solid var(--line)}
+.rank.me{border-color:var(--leaf);background:var(--soft)}
+.rank b{font:800 20px "Baloo 2",sans-serif;text-align:center}
+.rank span small{display:block;color:var(--mute);font-weight:700;font-size:13px}
+.rank em{font-style:normal;font-weight:800;white-space:nowrap}
+footer{max-width:860px;margin:0 auto;padding:10px max(4vw,14px) 30px;color:var(--mute);font-size:14px;display:flex;gap:10px;justify-content:space-between;flex-wrap:wrap;align-items:center}
+.row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.list{display:flex;flex-direction:column;gap:8px}
+.item{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;padding:12px;border-radius:16px;background:var(--soft)}
+.item p{margin:0;font-weight:700;overflow-wrap:anywhere}.item small{color:var(--mute);font-weight:700}
+.item .b{display:flex;gap:6px}.item .b button{min-height:44px;padding:6px 12px;font-size:14px}
+.note{color:var(--mute);font-size:15px;margin:6px 0}
+.msg{font-weight:800;margin:8px 0;min-height:1.4em}.msg.err{color:var(--coral)}.msg.okm{color:var(--leafd)}
+.sw{display:flex;gap:8px;flex-wrap:wrap}.sw label{width:44px;height:44px;border-radius:50%;background:var(--c);display:grid;place-items:center;cursor:pointer}
+.sw input{appearance:none;width:18px;height:18px;border-radius:50%;margin:0}.sw input:checked{background:#fff}
+.kpi{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:12px 0}
+.kpi div{background:var(--card);border:2px solid var(--line);border-radius:18px;padding:12px 14px}
+.kpi b{display:block;font:800 30px "Baloo 2",sans-serif}.kpi span{color:var(--mute);font-weight:700;font-size:14px}
+table{border-collapse:collapse;width:100%;font-size:15px}td,th{padding:8px;border-bottom:1px solid var(--line);text-align:right;vertical-align:top}td:first-child,th:first-child{text-align:left}th{font-size:13px;color:var(--mute)}
+td.l,th.l{text-align:left}.nw{white-space:nowrap}
+.scroll{overflow-x:auto}
+@media(max-width:700px){.duo{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.daily{grid-template-columns:minmax(0,1fr)}.daily svg{display:none}.opts{grid-template-columns:minmax(0,1fr)}.pick{grid-template-columns:minmax(0,1fr)}.pick button{flex-direction:row;min-height:0;gap:12px;text-align:start}.pick svg{max-width:80px}.row{grid-template-columns:minmax(0,1fr)}.pairs .tile{font-size:15px}
+table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header>
+  <button class="logo" data-act="home" aria-label="Kembali ke kebun"><svg width="34" height="34" viewBox="0 0 40 40"><path d="M20 36V18" stroke="#2f9e5b" stroke-width="4" stroke-linecap="round"/><path d="M20 22c-9 0-13-6-13-12 8 0 13 4 13 12zM20 18c0-8 5-13 14-13 0 8-5 13-14 13z" fill="#2f9e5b"/><ellipse cx="20" cy="36" rx="12" ry="3" fill="#8a5a3b"/></svg>Kebun Kuis</button>
+  <span id="hdr"></span>
+</header>
+<main class="wrap" id="app"><p>Memuat kebun...</p></main>
+<footer><span id="fl">Kebun Kuis Harian</span><button class="ghost" data-act="guru">Ruang Guru</button></footer>
+<script>/* generator.js */
+/* Mesin soal Kebun Kuis Harian.
+   - window.Q        : pembuat objek soal (dipakai file soal-*.js)
+   - window.BANK.tahap(kel, materi, tahap) : 20 soal dasar untuk satu tahap
+     Literasi  : bacaan + soal (urut sesuai bacaan)
+     Numerasi  : 5 soal tulisan tangan + 15 soal hitung acak (angka selalu baru)
+     Bahasa, Rukun Iman & Islam, Adab : 5 soal tulisan tangan + 15 soal dari bank kosakata/fakta */
+(function () {
+  const Q = window.Q = {
+    pg: (q, o, b) => ({ t: "pg", q, o, a: 0, b }),
+    bs: (q, a, b) => ({ t: "bs", q, a: !!a, b }),
+    isi: (q, a, b) => ({ t: "isi", q, a: String(a), b }),
+    urut: (q, o, b) => ({ t: "urut", q, o, b }),
+    pas: (q, p, b) => ({ t: "pas", q, p, b }),
+    acak: (q, a) => ({ t: "acak", q, a }),
+  };
+  const { pg, bs, isi, urut, pas, acak } = Q;
+
+  /* ---------- alat bantu ---------- */
+  const R = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
+  const pick = a => a[Math.floor(Math.random() * a.length)];
+  const shuf = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+  const uniq = a => a.filter((v, i) => a.indexOf(v) === i);
+  const fmt = n => (n < 0 ? "−" : "") + String(Math.abs(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+  const par = n => n < 0 ? "(" + fmt(n) + ")" : fmt(n);
+  const ans = n => uniq([String(n), fmt(n).replace("−", "-")]).join("|");
+  const gcd = (a, b) => b ? gcd(b, a % b) : Math.abs(a);
+  const lcm = (a, b) => a / gcd(a, b) * b;
+  const frac = (n, d) => { const g = gcd(n, d); return (n / g) + "/" + (d / g); };
+  const dec = (v, k = 1) => { const s = (v / Math.pow(10, k)).toFixed(k).replace(/0+$/, "").replace(/\.$/, ""); return s.replace(".", ","); };
+  const decAns = (v, k = 1) => { const s = dec(v, k); return uniq([s, s.replace(",", ".")]).join("|"); };
+  const NAMA = ["Ani", "Budi", "Citra", "Dodi", "Eka", "Fajar", "Gita", "Hasan", "Intan", "Joko", "Laila", "Rafi", "Salma", "Tono", "Umar", "Zahra"];
+  const BENDA = ["kelereng", "permen", "pensil", "buku", "kue", "apel", "stiker", "balon"];
+
+  function near(a, k = 3, neg = false) {
+    const c = shuf([1, -1, 2, -2, 10, -10, 3, -3, 5, -5, 20, 100].map(d => a + d)).filter(v => v !== a && (neg || v >= 0));
+    return uniq(c).slice(0, k);
+  }
+  const pgN = (q, a, ds) => pg(q, [fmt(a)].concat(uniq((ds || near(a, 3, a < 0)).filter(v => v !== a)).slice(0, 3).map(fmt)));
+  const isiN = (q, a) => isi(q, ans(a));
+  const bsEq = (e, a) => { const ok = Math.random() < 0.5; let v = a; if (!ok) v = pick(near(a, 4, a < 0)); return bs(`${e} = ${fmt(v)}`, v === a); };
+  function pasOps(title, make, k = 4) {
+    const items = []; let guard = 0;
+    while (items.length < k && guard++ < 80) { const [e, a] = make(); if (!items.some(x => x[1] === a || x[0] === e)) items.push([e, a]); }
+    return pas(title, items.map(([e, a]) => [e, typeof a === "number" ? fmt(a) : a]));
+  }
+  function urutN(title, gen, desc, k = 4) {
+    const s = []; let guard = 0;
+    while (s.length < k && guard++ < 80) { const v = gen(); if (!s.includes(v)) s.push(v); }
+    s.sort((a, b) => desc ? b - a : a - b);
+    return urut(title, s.map(fmt));
+  }
+  const pgS = (q, right, wrong) => pg(q, uniq([right].concat(wrong)).slice(0, 4));
+
+  /* ---------- Numerasi ---------- */
+  const add = (lo, hi, max) => () => { const a = R(lo, hi), b = R(lo, Math.max(lo, Math.min(hi, max - a))); return [`${a} + ${b}`, a + b]; };
+  const sub = (lo, hi) => () => { const a = R(lo + 1, hi), b = R(lo, a - 1); return [`${a} − ${b}`, a - b]; };
+  const mul = (as, bmax) => () => { const a = pick(as), b = R(1, bmax); return [`${a} × ${b}`, a * b]; };
+
+  const NUM = {
+    benih: [
+      [ // Tahap 1: bilangan sampai 20, + dan − sampai 10
+        () => { const n = R(3, 9), e = pick(["🍎", "⭐", "🐟", "🌸", "🎈", "🍌"]); return pgN(`Ada berapa gambar? ${e.repeat(n)}`, n, near(n).filter(v => v > 0)); },
+        () => { const [e, a] = add(1, 6, 10)(); return isiN(`${e} = ?`, a); },
+        () => { const [e, a] = sub(1, 10)(); return isiN(`${e} = ?`, a); },
+        () => { const n = R(1, 18); return pgN(`Bilangan sesudah ${n} adalah ....`, n + 1, [n - 1, n + 2, n].filter(v => v >= 0)); },
+        () => { const n = R(2, 19); return pgN(`Bilangan sebelum ${n} adalah ....`, n - 1, [n + 1, n - 2, n].filter(v => v >= 0)); },
+        () => { let a = R(1, 20), b = R(1, 20); if (a === b) b = a === 20 ? 19 : a + 1; return bs(`${a} lebih besar dari ${b}.`, a > b); },
+        () => urutN("Urutkan dari yang terkecil!", () => R(1, 20)),
+        () => pasOps("Pasangkan soal dengan jawabannya!", add(1, 6, 10)),
+        () => { const [e, a] = add(1, 5, 10)(); return pgN(`${e} = ....`, a); },
+        () => { const nm = pick(NAMA), it = pick(BENDA), a = R(2, 6), b = R(1, 10 - a); return isiN(`${nm} punya ${a} ${it}. Ia diberi ${b} ${it} lagi. Berapa ${it} ${nm} sekarang?`, a + b); },
+        () => { const nm = pick(NAMA), it = pick(BENDA), a = R(5, 10), b = R(1, a - 1); return isiN(`${nm} punya ${a} ${it}. Sebanyak ${b} ${it} diberikan kepada adik. Berapa sisa ${it} ${nm}?`, a - b); },
+      ],
+      [ // Tahap 2: sampai 20 dan 50
+        () => { const [e, a] = add(2, 12, 20)(); return isiN(`${e} = ?`, a); },
+        () => { const [e, a] = sub(2, 20)(); return isiN(`${e} = ?`, a); },
+        () => { const a = R(2, 10), c = R(a + 2, 20); return isiN(`${a} + ... = ${c}`, c - a); },
+        () => { const n = R(11, 49), t = Math.floor(n / 10), u = n % 10; return pgS(`Bilangan ${n} terdiri dari ....`, `${t} puluhan ${u} satuan`, [`${u} puluhan ${t} satuan`, `${t + 1} puluhan ${u} satuan`, `${t} puluhan ${u === 9 ? 8 : u + 1} satuan`, `${t} puluhan ${t} satuan`]); },
+        () => { const st = pick([2, 5, 10]), s = R(1, 10), q = [0, 1, 2, 3].map(i => s + i * st); return isiN(`Lanjutkan pola bilangan: ${q.join(", ")}, ...`, s + 4 * st); },
+        () => urutN("Urutkan dari yang terbesar!", () => R(1, 50), true),
+        () => pasOps("Pasangkan soal dengan jawabannya!", sub(2, 20)),
+        () => { const nm = pick(NAMA), it = pick(BENDA), a = R(8, 15), b = R(2, 9); return isiN(`${nm} punya ${a} ${it}. Kakak memberi ${b} ${it} lagi. Berapa ${it} ${nm} sekarang?`, a + b); },
+        () => { const [e, a] = add(3, 12, 20)(); return bsEq(e, a); },
+        () => { const s = uniq([R(10, 50), R(10, 50), R(10, 50), R(10, 50)]); const m = Math.max(...s); return pgS("Bilangan yang paling besar adalah ....", String(m), s.filter(v => v !== m).map(String).concat([String(Math.min(...s) - 1)])); },
+      ],
+      [ // Tahap 3: sampai 100
+        () => { const ta = R(1, 7), tb = R(1, 8 - ta), ua = R(0, 5), ub = R(0, 9 - ua), a = ta * 10 + ua, b = tb * 10 + ub; return isiN(`${a} + ${b} = ?`, a + b); },
+        () => { let a, b; do { a = R(15, 59); b = R(15, 99 - a); } while ((a % 10) + (b % 10) < 10 || a + b > 99); return isiN(`${a} + ${b} = ?`, a + b); },
+        () => { const a = R(30, 99), b = R(10, a - 5); return isiN(`${a} − ${b} = ?`, a - b); },
+        () => { let t, u; do { t = R(2, 9); u = R(1, 9); } while (t === u); const n = t * 10 + u; return pgS(`Nilai angka ${t} pada bilangan ${n} adalah ....`, String(t * 10), [String(t), String(n), String(u * 10)]); },
+        () => { const n = R(10, 99); return bs(`${n} adalah bilangan genap.`, n % 2 === 0); },
+        () => urutN("Urutkan dari yang terkecil!", () => R(10, 100)),
+        () => pasOps("Pasangkan soal dengan jawabannya!", () => { const a = R(1, 6), b = R(1, 9 - a); return [`${a * 10} + ${b * 10}`, (a + b) * 10]; }),
+        () => { const nm = pick(NAMA), a = R(30, 70), b = R(10, 29); return isiN(`Di kebun ada ${a} pohon. ${nm} menanam ${b} pohon lagi. Berapa jumlah pohon sekarang?`, a + b); },
+        () => { const a = R(40, 90), b = R(10, 35); return isiN(`Di kelas ada ${a} buku. Sebanyak ${b} buku dipinjam. Berapa buku yang tersisa?`, a - b); },
+        () => { const s = uniq([R(10, 99), R(10, 99), R(10, 99), R(10, 99)]); const m = Math.min(...s); return pgS("Bilangan yang paling kecil adalah ....", String(m), s.filter(v => v !== m).map(String).concat([String(Math.max(...s) + 1)])); },
+        () => { const st = pick([3, 4, 5, 10]), s = R(2, 20), q = [0, 1, 2, 3].map(i => s + i * st); return isiN(`Lanjutkan pola bilangan: ${q.join(", ")}, ...`, s + 4 * st); },
+      ],
+      [ // Tahap 4: perkalian dasar, pembagian, uang, jam
+        () => { const [e, a] = mul([2, 3, 4, 5, 10], 10)(); return isiN(`${e} = ?`, a); },
+        () => { const n = R(2, 5), k = R(2, 5); return pgS(`${Array(k).fill(n).join(" + ")} sama dengan ....`, `${k} × ${n}`, [`${k} + ${n}`, `${k + 1} × ${n}`, `${k} × ${n + 1}`]); },
+        () => { const k = R(2, 5), e = R(2, 5); return isiN(`${k * e} permen dibagi sama rata kepada ${k} anak. Berapa permen yang didapat setiap anak?`, e); },
+        () => { const a = R(1, 5) * 1000, b = R(1, 5) * 1000; return isi(`Rp${fmt(a)} + Rp${fmt(b)} = Rp ....`, uniq([String(a + b), fmt(a + b), "rp" + fmt(a + b)]).join("|")); },
+        () => { const h = R(1, 11); return pgS(`Jarum pendek menunjuk angka ${h} dan jarum panjang menunjuk angka 12. Pukul berapa?`, `Pukul ${h}`, [`Pukul 12`, `Pukul ${h + 1}`, `Pukul ${h === 1 ? 6 : h - 1}`]); },
+        () => { const h = R(1, 11); return pgS(`Jarum pendek di antara angka ${h} dan ${h + 1}, jarum panjang menunjuk angka 6. Pukul berapa?`, `Pukul ${h} lewat 30 menit`, [`Pukul ${h + 1} lewat 30 menit`, `Pukul 6`, `Pukul ${h}`]); },
+        () => pasOps("Pasangkan perkalian dengan hasilnya!", mul([2, 3, 4, 5], 10)),
+        () => { const [e, a] = mul([2, 5, 10], 10)(); return bsEq(e, a); },
+        () => { const k = R(2, 6), n = R(2, 6); return isiN(`Ada ${k} kotak. Setiap kotak berisi ${n} kue. Berapa jumlah kue seluruhnya?`, k * n); },
+        () => { const a = R(20, 60), b = R(5, 19), c = R(2, 9); return isiN(`${a} + ${b} − ${c} = ?`, a + b - c); },
+      ],
+    ],
+    tunas: [
+      [ // Tahap 1: bilangan ribuan, + dan − tiga angka, pembulatan
+        () => { const a = R(100, 599), b = R(100, 399); return isiN(`${a} + ${b} = ?`, a + b); },
+        () => { const a = R(300, 999), b = R(100, a - 50); return isiN(`${a} − ${b} = ?`, a - b); },
+        () => { let n, d; do { n = R(1000, 9999); d = String(n).split(""); } while (uniq(d).length < 4); const i = R(0, 3), nm = ["Ribuan", "Ratusan", "Puluhan", "Satuan"]; return pgS(`Nilai tempat angka ${d[i]} pada bilangan ${fmt(n)} adalah ....`, nm[i], nm.filter((_, j) => j !== i)); },
+        () => { let n, d; do { n = R(1000, 9999); d = String(n).split(""); } while (uniq(d).length < 4 || d.includes("0")); const i = R(0, 3), v = +d[i] * Math.pow(10, 3 - i); return pgN(`Nilai angka ${d[i]} pada bilangan ${fmt(n)} adalah ....`, v, [0, 1, 2, 3].filter(j => j !== i).map(j => +d[i] * Math.pow(10, 3 - j))); },
+        () => { let n; do { n = R(101, 999); } while (n % 10 === 0); const r = Math.round(n / 10) * 10; return pgN(`${n} dibulatkan ke puluhan terdekat menjadi ....`, r, uniq([r + 10, r - 10, Math.round(n / 100) * 100, n - n % 10 === r ? r + 10 : n - n % 10]).filter(v => v !== r)); },
+        () => { let n; do { n = R(1001, 9999); } while (n % 100 === 0); const r = Math.round(n / 100) * 100; return pgN(`${fmt(n)} dibulatkan ke ratusan terdekat menjadi ....`, r, [r + 100, r - 100, Math.round(n / 1000) * 1000].filter(v => v !== r)); },
+        () => urutN("Urutkan dari yang terkecil!", () => R(1000, 9999)),
+        () => { const a = R(1000, 9999), d = String(a).split(""); const b = +[d[0], d[2], d[1], d[3]].join("") === a ? a + 10 : +[d[0], d[2], d[1], d[3]].join(""); return bs(`${fmt(a)} lebih besar dari ${fmt(b)}.`, a > b); },
+        () => pasOps("Pasangkan soal dengan jawabannya!", () => { const a = R(1, 5), b = R(1, 9 - a); return [`${a * 100} + ${b * 100}`, (a + b) * 100]; }),
+        () => { const a = R(120, 480), b = R(110, 390); return isiN(`Perpustakaan punya ${a} buku cerita dan ${b} buku pelajaran. Berapa jumlah bukunya?`, a + b); },
+        () => { const a = R(500, 950), b = R(120, 450); return isiN(`Panitia menyiapkan ${a} kursi. Sebanyak ${b} kursi sudah diduduki. Berapa kursi yang masih kosong?`, a - b); },
+      ],
+      [ // Tahap 2: perkalian dan pembagian
+        () => { const [e, a] = mul([6, 7, 8, 9], 10)(); return isiN(`${e} = ?`, a); },
+        () => { const a = R(12, 49), b = R(2, 9); return isiN(`${a} × ${b} = ?`, a * b); },
+        () => { const b = R(2, 9), q = R(2, 10); return isiN(`${b * q} : ${b} = ?`, q); },
+        () => { const a = R(3, 9), b = R(3, 9); return isiN(`... × ${b} = ${a * b}`, a); },
+        () => pasOps("Pasangkan perkalian dengan hasilnya!", mul([6, 7, 8, 9], 9)),
+        () => { const k = R(3, 9), n = R(12, 30); return isiN(`Setiap kotak berisi ${n} pensil. Berapa pensil dalam ${k} kotak?`, k * n); },
+        () => { const k = R(3, 8), n = R(4, 12); return isiN(`${k * n} buku dibagi sama banyak ke ${k} rak. Berapa buku di setiap rak?`, n); },
+        () => { const [e, a] = mul([6, 7, 8, 9], 10)(); return bsEq(e, a); },
+        () => { const b = R(3, 9), q = R(3, 9); return pgN(`${b * q} : ${b} = ....`, q); },
+        () => { const a = R(2, 9), b = R(2, 9), c = R(2, 20); return isiN(`${a} × ${b} + ${c} = ?`, a * b + c); },
+      ],
+      [ // Tahap 3: pecahan, keliling, luas, satuan
+        () => { const d = R(5, 9), ns = shuf(Array.from({ length: d - 1 }, (_, i) => i + 1)).slice(0, 4), m = Math.max(...ns); return pgS("Pecahan yang paling besar adalah ....", `${m}/${d}`, ns.filter(v => v !== m).map(v => `${v}/${d}`)); },
+        () => { const [n, d] = pick([[1, 2], [1, 3], [2, 3], [1, 4], [3, 4], [2, 5]]), k = R(2, 4); return pgS(`Pecahan yang senilai dengan ${n}/${d} adalah ....`, `${n * k}/${d * k}`, [`${n + k}/${d + k}`, `${n}/${d * k}`, `${n * k}/${d}`]); },
+        () => { const d = R(5, 12), a = R(1, d - 2), b = R(1, d - 1 - a); return isi(`${a}/${d} + ${b}/${d} = ? (tulis dalam bentuk a/b)`, uniq([frac(a + b, d), `${a + b}/${d}`]).join("|")); },
+        () => { const s = R(3, 15); return isiN(`Keliling persegi dengan sisi ${s} cm adalah ... cm.`, 4 * s); },
+        () => { const s = R(3, 12); return isiN(`Luas persegi dengan sisi ${s} cm adalah ... cm².`, s * s); },
+        () => { const p = R(5, 15), l = R(2, p - 1); return isiN(`Luas persegi panjang dengan panjang ${p} cm dan lebar ${l} cm adalah ... cm².`, p * l); },
+        () => { const p = R(5, 15), l = R(2, p - 1); return isiN(`Keliling persegi panjang dengan panjang ${p} cm dan lebar ${l} cm adalah ... cm.`, 2 * (p + l)); },
+        () => { const [a, b, f] = pick([["m", "cm", 100], ["jam", "menit", 60], ["kg", "g", 1000], ["menit", "detik", 60], ["hari", "jam", 24], ["minggu", "hari", 7]]), n = R(2, 9); return isiN(`${n} ${a} = ... ${b}`, n * f); },
+        () => { const ds = shuf([2, 3, 4, 5, 6, 8, 10]).slice(0, 4).sort((x, y) => y - x); return urut("Urutkan pecahan dari yang terkecil!", ds.map(d => `1/${d}`)); },
+        () => pasOps("Pasangkan satuan yang sama nilainya!", () => { const [a, b, f] = pick([["m", "cm", 100], ["jam", "menit", 60], ["kg", "g", 1000], ["hari", "jam", 24]]), n = R(2, 5); return [`${n} ${a}`, `${fmt(n * f)} ${b}`]; }),
+      ],
+      [ // Tahap 4: KPK, FPB, faktor, kelipatan, desimal, waktu
+        () => { let a, b; do { a = R(2, 12); b = R(2, 12); } while (a === b); return isiN(`KPK dari ${a} dan ${b} adalah ....`, lcm(a, b)); },
+        () => { const g = R(2, 9); let m, n; do { m = R(2, 6); n = R(2, 6); } while (m === n || gcd(m, n) !== 1); return isiN(`FPB dari ${g * m} dan ${g * n} adalah ....`, g); },
+        () => { const n = pick([12, 16, 18, 20, 24, 30, 36]), fs = []; for (let i = 2; i < n; i++) if (n % i === 0) fs.push(i); const f = pick(fs), non = shuf(Array.from({ length: n - 3 }, (_, i) => i + 2).filter(v => n % v)).slice(0, 3); return pgN(`Bilangan berikut yang merupakan faktor dari ${n} adalah ....`, f, non); },
+        () => { const k = R(3, 9), m = k * R(3, 9), non = shuf([m + 1, m - 1, m + 2, m - 2, m + k + 1].filter(v => v % k)).slice(0, 3); return pgN(`Bilangan berikut yang merupakan kelipatan ${k} adalah ....`, m, non); },
+        () => { const a = R(11, 59), b = R(11, 39); return isi(`${dec(a)} + ${dec(b)} = ?`, decAns(a + b)); },
+        () => { const vs = uniq([R(10, 99), R(10, 99), R(1, 9) * 10, R(10, 99)]).slice(0, 4), m = Math.max(...vs); return pgS("Bilangan desimal yang paling besar adalah ....", dec(m, 2), vs.filter(v => v !== m).map(v => dec(v, 2))); },
+        () => { let a, b; do { a = R(3, 10); b = R(3, 10); } while (a === b || lcm(a, b) === a * b && a * b > 60); return isiN(`Lampu merah berkedip setiap ${a} detik dan lampu biru setiap ${b} detik. Jika sekarang keduanya berkedip bersamaan, setelah berapa detik keduanya berkedip bersamaan lagi?`, lcm(a, b)); },
+        () => { const g = R(3, 8); let m, n; do { m = R(2, 6); n = R(2, 6); } while (m === n || gcd(m, n) !== 1); return isiN(`Ibu punya ${g * m} apel dan ${g * n} jeruk. Buah dibagikan ke dalam kantong dengan isi yang sama banyak. Berapa kantong paling banyak yang dapat dibuat?`, g); },
+        () => { const h = R(6, 10), m = pick([0, 15, 30, 45]), d = pick([25, 35, 40, 50, 75]); const t = h * 60 + m + d, f = x => `${String(Math.floor(x / 60)).padStart(2, "0")}.${String(x % 60).padStart(2, "0")}`; return pgS(`Andi berangkat pukul ${f(h * 60 + m)}. Perjalanan memakan waktu ${d} menit. Andi tiba pukul ....`, f(t), [f(t + 10), f(t - 10), f(t + 60)]); },
+        () => pasOps("Pasangkan dengan KPK-nya!", () => { const a = R(2, 6), b = R(a + 1, 9); return [`KPK ${a} dan ${b}`, lcm(a, b)]; }),
+      ],
+    ],
+    bunga: [
+      [ // Tahap 1: bilangan besar, bilangan bulat negatif, operasi campuran
+        () => { const a = R(1000, 2499), b = R(2, 4); return isiN(`${fmt(a)} × ${b} = ?`, a * b); },
+        () => { const b = R(2, 9), q = R(120, 999); return isiN(`${fmt(b * q)} : ${b} = ?`, q); },
+        () => { const a = R(-15, -1), b = R(1, 20); return isiN(`${fmt(a)} + ${b} = ?`, a + b); },
+        () => { const a = R(-10, 10), b = R(1, 15); return isiN(`${fmt(a)} − ${b} = ?`, a - b); },
+        () => { const a = R(-10, 10), b = R(1, 12); return isiN(`${fmt(a)} − ${par(-b)} = ?`, a + b); },
+        () => { const a = R(2, 20), b = R(2, 9), c = R(2, 9); return isiN(`${a} + ${b} × ${c} = ?`, a + b * c); },
+        () => { const a = R(2, 12), b = R(2, 9), c = R(2, 6); return isiN(`(${a} + ${b}) × ${c} = ?`, (a + b) * c); },
+        () => { const a = R(2, 12), b = R(2, 9), c = R(2, 9), ok = Math.random() < 0.5; return bs(`${a} + ${b} × ${c} = ${ok ? a + b * c : (a + b) * c}`, ok); },
+        () => urutN("Urutkan bilangan bulat dari yang terkecil!", () => R(-12, 12)),
+        () => pasOps("Pasangkan soal dengan jawabannya!", () => { const a = R(-9, -1), b = R(1, 12); return [`${fmt(a)} + ${b}`, a + b]; }),
+        () => { const a = R(-8, -1), b = R(3, 12); return isiN(`Suhu di puncak gunung pada pagi hari ${fmt(a)}°C. Siang hari suhunya naik ${b}°C. Berapa derajat suhu siang hari?`, a + b); },
+      ],
+      [ // Tahap 2: pecahan, desimal, persen
+        () => { let n1, d1, n2, d2; do { d1 = pick([2, 3, 4, 5, 6, 8]); d2 = pick([2, 3, 4, 5, 6, 8, 10]); n1 = R(1, d1 - 1); n2 = R(1, d2 - 1); } while (d1 === d2 || n1 * d2 + n2 * d1 >= d1 * d2); return isi(`${n1}/${d1} + ${n2}/${d2} = ? (tulis pecahan paling sederhana)`, frac(n1 * d2 + n2 * d1, d1 * d2)); },
+        () => { let n1, d1, n2, d2; do { d1 = pick([2, 3, 4, 5, 6, 8]); d2 = pick([2, 3, 4, 5, 6, 8, 10]); n1 = R(1, d1 - 1); n2 = R(1, d2 - 1); } while (d1 === d2 || n1 * d2 - n2 * d1 <= 0); return isi(`${n1}/${d1} − ${n2}/${d2} = ? (tulis pecahan paling sederhana)`, frac(n1 * d2 - n2 * d1, d1 * d2)); },
+        () => { const T = [["0,5", "1/2"], ["0,25", "1/4"], ["0,75", "3/4"], ["0,2", "1/5"], ["0,4", "2/5"], ["0,6", "3/5"], ["0,8", "4/5"], ["0,125", "1/8"]], s = shuf(T); return pgS(`${s[0][0]} dalam bentuk pecahan paling sederhana adalah ....`, s[0][1], s.slice(1, 4).map(x => x[1])); },
+        () => { const p = pick([10, 20, 25, 50, 75]), n = 20 * R(1, 25); return isiN(`${p}% dari ${fmt(n)} adalah ....`, p * n / 100); },
+        () => { const T = shuf([["1/2", "50%"], ["1/4", "25%"], ["3/4", "75%"], ["1/5", "20%"], ["2/5", "40%"], ["1/10", "10%"], ["3/5", "60%"]]).slice(0, 4); return pas("Pasangkan pecahan dengan persennya!", T); },
+        () => { const d = pick([2, 3, 4, 5, 6, 8]), n = R(1, d - 1), k = d * R(2, 6); return isiN(`${n}/${d} × ${k} = ?`, n * k / d); },
+        () => { const T = [["1/2", "50%"], ["1/4", "25%"], ["3/4", "75%"], ["1/5", "20%"], ["2/5", "40%"], ["1/10", "10%"]], a = pick(T), ok = Math.random() < 0.5, b = ok ? a : pick(T.filter(x => x !== a)); return bs(`Pecahan ${a[0]} sama dengan ${b[1]}.`, ok); },
+        () => { const p = pick([20, 25, 40, 50]), n = 20 * R(2, 10); return isiN(`Di kelas ada ${n} siswa. Sebanyak ${p}% siswa memakai kacamata. Berapa siswa yang memakai kacamata?`, p * n / 100); },
+        () => { const a = R(101, 899), b = R(101, 899); return isi(`${dec(a, 2)} + ${dec(b, 2)} = ?`, decAns(a + b, 2)); },
+        () => urut("Urutkan dari yang terkecil!", shuf([["0,3", 30], ["1/2", 50], ["0,75", 75], ["1/5", 20], ["40%", 40], ["9/10", 90]]).slice(0, 4).sort((x, y) => x[1] - y[1]).map(x => x[0])),
+      ],
+      [ // Tahap 3: pangkat, akar, bangun datar dan ruang
+        () => { const n = R(11, 25); return isiN(`${n}² = ?`, n * n); },
+        () => { const n = R(2, 10); return isiN(`${n}³ = ?`, n * n * n); },
+        () => { const n = R(4, 25); return isiN(`√${n * n} = ?`, n); },
+        () => { const n = R(2, 10); return pgN(`Akar pangkat tiga dari ${fmt(n * n * n)} adalah ....`, n, near(n).filter(v => v > 0)); },
+        () => { const a = 2 * R(2, 10), t = R(3, 15); return isiN(`Luas segitiga dengan alas ${a} cm dan tinggi ${t} cm adalah ... cm².`, a * t / 2); },
+        () => { const r = pick([7, 14, 21]); return isiN(`Luas lingkaran dengan jari-jari ${r} cm (π = 22/7) adalah ... cm².`, 22 * r * r / 7); },
+        () => { const d = pick([7, 14, 21, 28, 35]); return isiN(`Keliling lingkaran dengan diameter ${d} cm (π = 22/7) adalah ... cm.`, 22 * d / 7); },
+        () => { const s = R(2, 12); return isiN(`Volume kubus dengan panjang rusuk ${s} cm adalah ... cm³.`, s * s * s); },
+        () => { const p = R(4, 12), l = R(2, 8), t = R(2, 10); return isiN(`Volume balok dengan panjang ${p} cm, lebar ${l} cm, dan tinggi ${t} cm adalah ... cm³.`, p * l * t); },
+        () => pasOps("Pasangkan bilangan berpangkat dengan hasilnya!", () => { const n = R(2, 15); return [`${n}²`, n * n]; }),
+        () => { const n = R(3, 12), ok = Math.random() < 0.5; return bs(`${n}² = ${ok ? n * n : n * 2}`, ok); },
+      ],
+      [ // Tahap 4: statistika, kecepatan, skala, perbandingan, diskon
+        () => { let d; do { d = [R(-12, 12), R(-12, 12), R(-12, 12), R(-12, 12)]; d.push(-d.reduce((a, b) => a + b, 0)); } while (Math.abs(d[4]) > 15); const m = R(70, 85); return isiN(`Nilai ulangan 5 anak: ${shuf(d.map(x => m + x)).join(", ")}. Berapa nilai rata-ratanya?`, m); },
+        () => { const md = R(5, 9), others = shuf([4, 5, 6, 7, 8, 9, 10].filter(v => v !== md)).slice(0, 4), data = shuf([md, md, md].concat(others)); return pgS(`Modus dari data ${data.join(", ")} adalah ....`, String(md), others.slice(0, 3).map(String)); },
+        () => { const d = uniq([R(50, 99), R(50, 99), R(50, 99), R(50, 99), R(50, 99)]); while (d.length < 5) d.push(d[d.length - 1] + 1); const s = d.slice().sort((a, b) => a - b); return isiN(`Nilai tengah (median) dari data ${d.join(", ")} adalah ....`, s[2]); },
+        () => { const v = pick([40, 50, 60, 70, 80]), t = R(2, 5); return isiN(`Mobil melaju dengan kecepatan rata-rata ${v} km/jam selama ${t} jam. Jarak yang ditempuh adalah ... km.`, v * t); },
+        () => { const v = pick([40, 50, 60, 70, 80]), t = R(2, 5); return isiN(`Sebuah bus menempuh jarak ${v * t} km dalam ${t} jam. Kecepatan rata-ratanya ... km/jam.`, v); },
+        () => { const v = pick([40, 50, 60, 75]), t = R(2, 5); return isiN(`Jarak ${v * t} km ditempuh dengan kecepatan rata-rata ${v} km/jam. Waktu tempuhnya ... jam.`, t); },
+        () => { const k = pick([100000, 200000, 250000, 500000]), c = R(2, 9), km = c * k / 100000; return pgS(`Pada peta berskala 1 : ${fmt(k)}, jarak dua kota ${c} cm. Jarak sebenarnya adalah ....`, `${dec(km * 10)} km`, [`${dec(km * 100)} km`, `${dec(km)} km`, `${fmt(c * k / 100)} m`]); },
+        () => { const h = R(5, 30) * 10000, p = pick([10, 20, 25, 50]), v = h * (100 - p) / 100; return isi(`Harga sepatu Rp${fmt(h)} mendapat diskon ${p}%. Berapa rupiah yang harus dibayar? (tulis angka saja)`, uniq([String(v), fmt(v), "rp" + fmt(v)]).join("|")); },
+        () => { const [a, b] = pick([[2, 3], [3, 4], [1, 2], [2, 5], [3, 5]]), k = R(2, 8), nm = shuf(NAMA); return isiN(`Perbandingan kelereng ${nm[0]} dan ${nm[1]} adalah ${a} : ${b}. Jumlah kelereng mereka ${(a + b) * k}. Berapa kelereng ${nm[0]}?`, a * k); },
+        () => { const q = pick([10, 20, 25, 40, 50]), t = R(4, 20); return isiN(`Bak berisi ${fmt(q * t)} liter diisi air ${q} liter per menit. Bak akan penuh dalam waktu ... menit.`, t); },
+      ],
+    ],
+  };
+
+  function numGen(kel, t, n) {
+    const makers = (NUM[kel] || [])[t - 1] || [];
+    const out = [], seen = new Set();
+    let round = shuf(makers), guard = 0;
+    while (out.length < n && makers.length && guard++ < n * 20) {
+      if (!round.length) round = shuf(makers);
+      try { const q = round.pop()(); const key = q.t + q.q + JSON.stringify(q.o || q.p || ""); if (!seen.has(key)) { seen.add(key); out.push(q); } } catch (e) { }
+    }
+    return out;
+  }
+
+  /* ---------- Bahasa, Iman, Adab dari bank relasi ---------- */
+  const disp = s => String(s).split("|")[0];
+  const low = s => /^[A-Z][a-z]/.test(s) ? s.charAt(0).toLowerCase() + s.slice(1) : s;
+  const fill = (t, X, Y) => t.replace(/\{X\}/g, disp(X)).replace(/\{Y\}/g, disp(Y)).replace(/\{x\}/g, low(disp(X))).replace(/\{y\}/g, low(disp(Y))).replace(/\.\.$/, ".").replace(/\.\.\"$/, ".\"");
+  const cap = s => s.charAt(0).toUpperCase() + s.slice(1).toLowerCase();
+
+  function relItems(c) {
+    const P = c.swap ? c.p.map(([a, b]) => [b, a]) : c.p;
+    const out = [];
+    if (c.baku) {
+      P.forEach(([ok, w1, w2]) => {
+        const others = P.filter(x => x[0] !== ok).map(x => x[1]);
+        const f = pick(["pg", "pg", "bs", "isi"]);
+        if (f === "pg") out.push(pg("Kata baku yang benar adalah ....", [ok, w1, w2, pick(others)]));
+        else if (f === "bs") { const right = Math.random() < 0.5; out.push(bs(`Penulisan kata \"${right ? ok : w1}\" sudah baku.`, right)); }
+        else out.push(isi(`Bentuk baku dari kata \"${w1}\" adalah ....`, ok.toLowerCase()));
+      });
+      return { items: out, pas: null };
+    }
+    const Ys = P.map(p => disp(p[1])), Xs = P.map(p => disp(p[0]));
+    const uniqY = uniq(Ys).length === Ys.length, uniqX = uniq(Xs).length === Xs.length;
+    P.forEach(([X, Y]) => {
+      const fm = [];
+      if (c.acak) fm.push("acak", "acak", "f");
+      else {
+        fm.push("f");
+        if (c.b && uniqY && uniqX) fm.push("b");
+        if (c.bs && uniq(Ys).length > 1) fm.push("bs");
+        if (c.isi === "f") fm.push("isif");
+        if (c.isi === "b" && uniqX) fm.push("isib");
+      }
+      const f = pick(fm);
+      const otherY = uniq(Ys.filter(y => y !== disp(Y))), otherX = uniq(Xs.filter(x => x !== disp(X)));
+      if (f === "acak") out.push(acak(disp(X), disp(Y).toUpperCase()));
+      else if (f === "f" && otherY.length) out.push(pg(fill(c.f, X, Y), [c.acak ? cap(disp(Y)) : disp(Y)].concat(shuf(otherY).slice(0, 3).map(v => c.acak ? cap(v) : v))));
+      else if (f === "b") out.push(pg(fill(c.b, X, Y), [disp(X)].concat(shuf(otherX).slice(0, 3))));
+      else if (f === "bs") { const ok = Math.random() < 0.5; out.push(bs(fill(c.bs, X, ok ? Y : pick(otherY)), ok)); }
+      else if (f === "isif") out.push(isi(fill(c.f, X, Y), String(Y).toLowerCase()));
+      else if (f === "isib") out.push(isi(fill(c.b, X, Y), String(X).toLowerCase()));
+    });
+    let pasQ = null;
+    if (c.pas) {
+      const cand = []; shuf(P).forEach(p => { if (!cand.some(q => disp(q[1]) === disp(p[1]) || disp(q[0]) === disp(p[0]))) cand.push(p); });
+      if (cand.length >= 3) pasQ = pas(c.pas, cand.slice(0, 4).map(([a, b]) => [disp(a), disp(b)]));
+    }
+    return { items: out, pas: pasQ };
+  }
+
+  function relGen(kel, mid, t, n) {
+    const cats = ((window.SOAL_RELASI || {})[kel] || {})[mid] || [];
+    const order = cats.filter(c => c.l === t).concat(cats.filter(c => c.l < t).sort((a, b) => b.l - a.l), cats.filter(c => c.l > t));
+    const out = [], pasList = [];
+    for (const c of order) {
+      const { items, pas: p } = relItems(c);
+      if (p) pasList.push(p);
+      out.push(...shuf(items));
+      if (out.length >= n + 4 && c.l !== t) break;
+    }
+    const nPas = Math.min(2, pasList.length);
+    return shuf(pasList.slice(0, nPas).concat(out.slice(0, n - nPas)));
+  }
+
+  /* ---------- satu tahap = 20 soal ---------- */
+  const N_TAHAP = 4, PER_TAHAP = 20;
+  function tahap(kel, mid, t) {
+    if (mid === "lit") {
+      const sets = ((window.SOAL_LITERASI || {})[kel] || [])[t - 1] || [];
+      return [].concat(...sets.map((s, i) => s.q.map(q => Object.assign({}, q, { b: s.b, pid: kel + t + "-" + i }))));
+    }
+    const hand = (((window.SOAL_DASAR || {})[kel] || {})[mid] || []).slice((t - 1) * 5, t * 5);
+    const gen = mid === "num" ? numGen(kel, t, PER_TAHAP - hand.length) : relGen(kel, mid, t, PER_TAHAP - hand.length);
+    return shuf(hand.concat(gen));
+  }
+
+  window.BANK = { tahap, N_TAHAP, PER_TAHAP, shuf, numGen, relGen };
+})();
+
+</script>
+<script>/* soal-dasar.js */
+/* Soal dasar tulisan tangan untuk Numerasi, Bahasa, Rukun Iman & Islam, dan Adab.
+   Tiap materi 20 soal: soal 1-5 masuk Tahap 1, 6-10 Tahap 2, 11-15 Tahap 3, 16-20 Tahap 4.
+   Sisanya (15 soal per tahap) dibuat oleh generator.js dari bank kosakata dan fakta. */
+(function () {
+  const { pg, bs, isi, urut, pas, acak } = window.Q;
+  window.SOAL_DASAR = {
+    benih: {
+      num: [
+        pg("Ada berapa apel? 🍎🍎🍎", ["3", "2", "4", "5"]),
+        isi("2 + 3 = ?", "5"),
+        pg("Bilangan sesudah 7 adalah ....", ["8", "6", "9", "10"]),
+        bs("4 lebih besar dari 6.", false),
+        isi("9 − 4 = ?", "5"),
+        urut("Urutkan dari yang terkecil!", ["3", "8", "12", "15", "20"]),
+        pas("Pasangkan soal dengan jawabannya!", [["1 + 1", "2"], ["3 + 3", "6"], ["5 + 4", "9"], ["10 − 3", "7"]]),
+        isi("10 + 7 = ?", "17"),
+        pg("Lambang bilangan \"dua puluh lima\" adalah ....", ["25", "52", "205", "15"]),
+        isi("15 − 6 = ?", "9"),
+        pg("Ani punya 6 permen. Ibu memberi 5 permen lagi. Berapa permen Ani sekarang?", ["11", "10", "12", "1"]),
+        bs("12 + 8 = 20", true),
+        isi("Bilangan genap sesudah 10 adalah ....", "12"),
+        pg("Seekor ayam punya 2 kaki. Berapa jumlah kaki 2 ekor ayam?", ["4", "2", "6", "8"]),
+        isi("20 − 13 = ?", "7"),
+        urut("Urutkan dari yang terbesar!", ["90", "67", "45", "32", "18"]),
+        pg("3 × 2 = ?", ["6", "5", "8", "9"]),
+        isi("4 × 5 = ?", "20"),
+        pg("Jarum pendek menunjuk angka 7 dan jarum panjang menunjuk angka 12. Pukul berapa?", ["Pukul 7", "Pukul 12", "Pukul 6", "Pukul 8"]),
+        pg("Doni punya 20 kelereng. Ia memberi adik 8 kelereng, lalu menemukan 3 kelereng. Berapa kelereng Doni sekarang?", ["15", "11", "25", "17"]),
+      ],
+      bhs: [
+        acak("Hewan yang berbunyi \"meong\"", "KUCING"),
+        pg("Lawan kata \"besar\" adalah ....", ["Kecil", "Tinggi", "Gemuk", "Luas"]),
+        acak("Buah berwarna kuning, panjang, dan disukai monyet", "PISANG"),
+        pas("Pasangkan kata dengan lawan katanya!", [["Panas", "Dingin"], ["Tinggi", "Rendah"], ["Siang", "Malam"], ["Buka", "Tutup"]]),
+        pg("Benda untuk menulis di buku adalah ....", ["Pensil", "Sendok", "Piring", "Bantal"]),
+        acak("Tempat kita belajar bersama guru", "SEKOLAH"),
+        bs("\"Kancil\" adalah nama hewan.", true),
+        isi("Hewan yang punya sayap, paruh, dan bisa terbang disebut ....", "burung"),
+        pg("Persamaan kata \"pintar\" adalah ....", ["Pandai", "Malas", "Lambat", "Lupa"]),
+        acak("Alat untuk melihat waktu", "JAM"),
+        pg("Kata yang ditulis dengan benar adalah ....", ["Sepatu", "Sepattu", "Spatu", "Sepaatu"]),
+        pas("Pasangkan pekerjaan dengan tempat kerjanya!", [["Guru", "Sekolah"], ["Dokter", "Rumah sakit"], ["Petani", "Sawah"], ["Pilot", "Pesawat"]]),
+        acak("Kendaraan panjang yang berjalan di atas rel", "KERETA"),
+        pg("\"Ayah membaca ... di ruang tamu.\" Kata yang tepat adalah ....", ["koran", "sepatu", "nasi", "bola"]),
+        isi("Lawan kata \"naik\" adalah ....", "turun"),
+        pg("Kelompok kata yang semuanya nama buah adalah ....", ["Apel, jeruk, mangga", "Kucing, sapi, ayam", "Meja, kursi, lemari", "Merah, biru, hijau"]),
+        acak("Nama hari sesudah hari Senin", "SELASA"),
+        urut("Urutkan nama-nama hari!", ["Senin", "Selasa", "Rabu", "Kamis", "Jumat"]),
+        pg("Bunyi \"kukuruyuk\" berasal dari ....", ["Ayam jago", "Bebek", "Kambing", "Sapi"]),
+        urut("Susun kata-kata ini menjadi kalimat yang benar!", ["Adik", "minum", "susu", "setiap", "pagi"]),
+      ],
+      iman: [
+        pg("Rukun Iman ada berapa?", ["6", "5", "4", "7"]),
+        pg("Rukun Islam ada berapa?", ["5", "6", "4", "3"]),
+        pg("Rukun Islam yang pertama adalah ....", ["Membaca dua kalimat syahadat", "Salat", "Puasa", "Zakat"]),
+        pg("Rukun Iman yang pertama adalah ....", ["Iman kepada Allah", "Iman kepada malaikat", "Iman kepada kitab", "Iman kepada rasul"]),
+        bs("Salat adalah rukun Islam yang kedua.", true),
+        isi("Salat wajib dalam sehari semalam ada ... kali. (tulis angkanya)", "5|lima"),
+        pg("Puasa wajib dilaksanakan pada bulan ....", ["Ramadan", "Syawal", "Muharram", "Rajab"]),
+        bs("Malaikat diciptakan Allah dari cahaya.", true),
+        pg("Nabi dan rasul yang terakhir adalah ....", ["Nabi Muhammad saw.", "Nabi Isa as.", "Nabi Musa as.", "Nabi Adam as."]),
+        urut("Urutkan Rukun Islam!", ["Syahadat", "Salat", "Zakat", "Puasa Ramadan", "Haji"]),
+        pg("Kitab suci umat Islam adalah ....", ["Al-Qur'an", "Taurat", "Zabur", "Injil"]),
+        pas("Pasangkan malaikat dengan tugasnya!", [["Jibril", "Menyampaikan wahyu"], ["Mikail", "Membagi rezeki"], ["Israfil", "Meniup sangkakala"], ["Izrail", "Mencabut nyawa"]]),
+        pg("Ibadah haji dilaksanakan di kota ....", ["Mekah", "Madinah", "Jakarta", "Kairo"]),
+        isi("Rukun Islam yang ketiga adalah ....", "zakat|membayar zakat|menunaikan zakat"),
+        bs("Iman kepada hari akhir termasuk Rukun Islam.", false),
+        pg("Sebelum salat, kita harus ....", ["Berwudu", "Makan", "Tidur", "Bermain"]),
+        urut("Urutkan Rukun Iman!", ["Iman kepada Allah", "Iman kepada malaikat", "Iman kepada kitab", "Iman kepada rasul", "Iman kepada hari akhir", "Iman kepada qada dan qadar"]),
+        pg("Zakat fitrah dibayarkan pada bulan ....", ["Ramadan, sebelum salat Idulfitri", "Zulhijah", "Muharram", "Safar"]),
+        pg("Nabi Muhammad saw. lahir di kota ....", ["Mekah", "Madinah", "Taif", "Yaman"]),
+        bs("Ibadah haji wajib bagi muslim yang mampu.", true),
+      ],
+      adab: [
+        pg("Ucapan salam saat bertemu sesama muslim adalah ....", ["Assalamu'alaikum", "Selamat tinggal", "Dadah", "Halo saja"]),
+        pg("Sebelum makan, kita membaca ....", ["Bismillah", "Alhamdulillah", "Astagfirullah", "Subhanallah"]),
+        pg("Setelah makan, kita membaca ....", ["Alhamdulillah", "Bismillah", "Innalillahi", "Masya Allah"]),
+        bs("Makan dan minum sebaiknya menggunakan tangan kanan.", true),
+        pg("Ketika bersin, kita mengucapkan ....", ["Alhamdulillah", "Bismillah", "Aamiin", "Astagfirullah"]),
+        bs("Boleh berbicara ketika mulut penuh makanan.", false),
+        pg("Masuk kamar mandi mendahulukan kaki ....", ["Kiri", "Kanan", "Dua kaki bersamaan", "Mana saja"]),
+        pg("Masuk masjid mendahulukan kaki ....", ["Kanan", "Kiri", "Dua kaki bersamaan", "Mana saja"]),
+        pg("Teman meminjamkan pensilnya kepadamu. Kamu mengucapkan ....", ["Terima kasih", "Maaf", "Permisi", "Tidak bilang apa-apa"]),
+        pas("Pasangkan keadaan dengan ucapannya!", [["Mau makan", "Bismillah"], ["Mendengar kabar duka", "Innalillahi wa inna ilaihi raji'un"], ["Melihat hal yang indah", "Masya Allah"], ["Berbuat salah", "Astagfirullah"]]),
+        bs("Saat orang tua berbicara, kita mendengarkan dengan baik.", true),
+        pg("Jika berbuat salah kepada teman, sebaiknya kita ....", ["Meminta maaf", "Diam saja", "Pergi", "Marah"]),
+        urut("Urutkan adab sebelum tidur!", ["Gosok gigi", "Berwudu", "Berdoa", "Tidur miring ke kanan"]),
+        pg("Saat masuk rumah, kita mengucapkan ....", ["Assalamu'alaikum", "Alhamdulillah", "Aamiin", "Subhanallah"]),
+        pg("Sampah sebaiknya dibuang ke ....", ["Tempat sampah", "Sungai", "Kolong meja", "Jalan"]),
+        bs("Mengejek teman adalah perbuatan baik.", false),
+        pg("Saat guru menjelaskan di kelas, kita ....", ["Memperhatikan", "Mengobrol", "Tidur", "Bermain"]),
+        pg("Jawaban salam \"Assalamu'alaikum\" adalah ....", ["Wa'alaikumussalam", "Bismillah", "Alhamdulillah", "Aamiin"]),
+        pg("Adik menangis karena mainannya rusak. Sikap kakak yang baik adalah ....", ["Menghibur dan membantu memperbaiki", "Menertawakan adik", "Membiarkan saja", "Memarahi adik"]),
+        isi("Saat masuk rumah, kaki yang didahulukan adalah kaki ....", "kanan"),
+      ],
+    },
+    tunas: {
+      num: [
+        isi("125 + 348 = ?", "473"),
+        isi("600 − 275 = ?", "325"),
+        pg("7 × 8 = ?", ["56", "54", "48", "64"]),
+        isi("72 : 9 = ?", "8"),
+        pg("Nilai tempat angka 4 pada bilangan 3.457 adalah ....", ["Ratusan", "Ribuan", "Puluhan", "Satuan"]),
+        bs("Pecahan 1/2 sama nilainya dengan 2/4.", true),
+        pg("Pecahan yang paling besar adalah ....", ["3/4", "1/4", "2/4", "1/8"]),
+        pas("Pasangkan perkalian dengan hasilnya!", [["6 × 7", "42"], ["9 × 4", "36"], ["8 × 8", "64"], ["5 × 9", "45"]]),
+        isi("Keliling persegi dengan sisi 5 cm adalah ... cm.", "20"),
+        isi("Luas persegi panjang dengan panjang 8 cm dan lebar 3 cm adalah ... cm².", "24"),
+        pg("1 jam = ... menit", ["60", "100", "30", "24"]),
+        urut("Urutkan pecahan dari yang terkecil!", ["1/8", "1/4", "1/2", "3/4"]),
+        pg("467 dibulatkan ke puluhan terdekat menjadi ....", ["470", "460", "500", "400"]),
+        isi("Ibu membeli 4 kotak donat. Setiap kotak berisi 6 donat. Berapa jumlah donat seluruhnya?", "24"),
+        pg("KPK dari 4 dan 6 adalah ....", ["12", "24", "6", "2"]),
+        isi("FPB dari 12 dan 18 adalah ....", "6"),
+        pg("Sudut siku-siku besarnya ....", ["90°", "180°", "45°", "360°"]),
+        isi("2,5 + 1,25 = ?", "3,75|3.75"),
+        pg("Andi berangkat pukul 06.45. Perjalanan ke sekolah 35 menit. Andi tiba pukul ....", ["07.20", "07.10", "07.30", "07.15"]),
+        isi("Di aula ada 3 baris kursi, setiap baris 12 kursi. Ada 5 kursi yang kosong. Berapa kursi yang terisi?", "31"),
+      ],
+      bhs: [
+        acak("Persamaan kata \"gembira\"", "SENANG"),
+        pg("Lawan kata \"rajin\" adalah ....", ["Malas", "Pandai", "Giat", "Tekun"]),
+        pg("Kata baku yang benar adalah ....", ["Apotek", "Apotik", "Apotiq", "Apoteek"]),
+        acak("Orang yang pekerjaannya menulis buku", "PENULIS"),
+        pas("Pasangkan kata dengan persamaannya!", [["Cerdas", "Pintar"], ["Indah", "Elok"], ["Cepat", "Lekas"], ["Takut", "Gentar"]]),
+        pg("\"Kakak sedang ... baju di belakang rumah.\" Kata yang tepat adalah ....", ["mencuci", "dicuci", "tercuci", "pencuci"]),
+        bs("Huruf pertama di awal kalimat ditulis dengan huruf kapital.", true),
+        isi("Kata dasar dari \"berlari\" adalah ....", "lari"),
+        pg("Arti peribahasa \"Rajin pangkal pandai\" adalah ....", ["Orang yang rajin belajar akan menjadi pandai", "Orang pandai tidak perlu rajin", "Pangkal pohon itu kuat", "Rajin bermain membuat pandai"]),
+        acak("Tempat untuk membaca dan meminjam buku", "PERPUSTAKAAN"),
+        pg("Tanda baca di akhir kalimat tanya adalah ....", ["Tanda tanya (?)", "Titik (.)", "Tanda seru (!)", "Koma (,)"]),
+        pg("Kata baku yang benar adalah ....", ["Nasihat", "Nasehat", "Nasihad", "Nasehad"]),
+        urut("Susun menjadi kalimat yang benar!", ["Kami", "belajar", "kelompok", "di", "rumah", "Rina"]),
+        pg("Kata \"makan\" mendapat akhiran \"-an\" menjadi ....", ["Makanan", "Dimakan", "Memakan", "Termakan"]),
+        acak("Hewan berkantung yang berasal dari Australia", "KANGURU"),
+        pg("Kata yang termasuk kata kerja adalah ....", ["Berlari", "Meja", "Merah", "Cantik"]),
+        isi("Lawan kata \"terang\" adalah ....", "gelap"),
+        pas("Pasangkan kata dengan jenis katanya!", [["Membaca", "Kata kerja"], ["Rumah", "Kata benda"], ["Tinggi", "Kata sifat"], ["Dan", "Kata hubung"]]),
+        pg("Arti kata \"bergegas\" adalah ....", ["Cepat-cepat", "Pelan-pelan", "Berhenti", "Diam"]),
+        pg("Kalimat yang menggunakan huruf kapital dengan benar adalah ....", ["Kami berlibur ke Bali.", "kami berlibur ke bali.", "Kami Berlibur ke bali.", "kami Berlibur Ke Bali."]),
+      ],
+      iman: [
+        pg("Iman kepada malaikat adalah Rukun Iman yang ke- ....", ["2", "1", "3", "4"]),
+        pas("Pasangkan kitab dengan rasul yang menerimanya!", [["Taurat", "Nabi Musa as."], ["Zabur", "Nabi Daud as."], ["Injil", "Nabi Isa as."], ["Al-Qur'an", "Nabi Muhammad saw."]]),
+        pg("Dua kalimat syahadat terdiri dari ....", ["Syahadat tauhid dan syahadat rasul", "Syahadat salat dan syahadat puasa", "Takbir dan tahmid", "Basmalah dan hamdalah"]),
+        isi("Jumlah malaikat yang wajib kita ketahui ada .... (tulis angkanya)", "10|sepuluh"),
+        pg("Malaikat yang mencatat amal baik adalah ....", ["Rakib", "Atid", "Munkar", "Malik"]),
+        pg("Malaikat penjaga pintu surga adalah ....", ["Ridwan", "Malik", "Munkar", "Nakir"]),
+        bs("Zakat fitrah wajib bagi setiap muslim, termasuk anak-anak (dibayarkan oleh orang tuanya).", true),
+        pg("Salat Subuh terdiri dari berapa rakaat?", ["2", "3", "4", "1"]),
+        pas("Pasangkan salat dengan jumlah rakaatnya!", [["Subuh", "2 rakaat"], ["Magrib", "3 rakaat"], ["Isya", "4 rakaat"]]),
+        pg("Asmaul Husna \"Ar-Rahman\" artinya ....", ["Maha Pengasih", "Maha Mengetahui", "Maha Melihat", "Maha Kuat"]),
+        urut("Urutkan gerakan salat berikut!", ["Takbiratul ihram", "Rukuk", "Iktidal", "Sujud", "Duduk di antara dua sujud"]),
+        pg("Puasa dimulai sejak terbit fajar hingga ....", ["Terbenam matahari", "Tengah hari", "Tengah malam", "Waktu Asar"]),
+        bs("Qada dan qadar adalah ketentuan dan ketetapan Allah.", true),
+        isi("Rukun Islam yang kelima adalah ....", "haji|ibadah haji|naik haji"),
+        pg("Kitab Zabur diturunkan kepada ....", ["Nabi Daud as.", "Nabi Musa as.", "Nabi Isa as.", "Nabi Ibrahim as."]),
+        pg("Hari akhir disebut juga hari ....", ["Kiamat", "Raya", "Jumat", "Arafah"]),
+        pg("Contoh perilaku beriman kepada malaikat adalah ....", ["Selalu berbuat baik karena amal kita dicatat", "Bermain sepanjang hari", "Malas beribadah", "Berbohong jika tidak ada orang"]),
+        pg("Zakat fitrah dibayarkan berupa ....", ["Makanan pokok, seperti beras", "Emas saja", "Pakaian baru", "Mainan"]),
+        pg("Salat wajib yang dikerjakan saat matahari tergelincir di siang hari adalah ....", ["Zuhur", "Asar", "Magrib", "Subuh"]),
+        isi("Jumlah rakaat salat wajib dalam sehari semalam ada ... rakaat. (tulis angkanya)", "17|tujuh belas"),
+      ],
+      adab: [
+        pg("Adab bertamu yang benar adalah ....", ["Mengucap salam dan mengetuk pintu", "Langsung masuk rumah", "Berteriak memanggil", "Mengintip lewat jendela"]),
+        bs("Saat bertamu, jika salam sudah diucapkan tiga kali dan tidak dijawab, sebaiknya kita pulang.", true),
+        pg("Sikap kepada teman yang berbeda agama adalah ....", ["Menghormati dan tetap berteman baik", "Menjauhinya", "Mengejeknya", "Memaksanya"]),
+        pg("Adab ketika berada di masjid adalah ....", ["Tidak berbicara dengan suara keras", "Berlari-lari", "Makan di tempat salat", "Menyalakan musik keras"]),
+        pas("Pasangkan sikap terpuji dengan contohnya!", [["Jujur", "Mengembalikan uang kembalian yang berlebih"], ["Sabar", "Menunggu giliran dengan tenang"], ["Amanah", "Menjaga barang titipan teman"], ["Tawaduk", "Tidak sombong walau juara kelas"]]),
+        pg("Adab meminjam barang milik teman adalah ....", ["Izin dulu dan mengembalikan dalam keadaan baik", "Langsung mengambil", "Tidak mengembalikan", "Mengembalikan dalam keadaan rusak"]),
+        bs("Berbohong boleh dilakukan asalkan untuk bercanda.", false),
+        pg("Saat menguap, sebaiknya kita ....", ["Menutup mulut dengan tangan", "Membuka mulut lebar-lebar", "Bersuara keras", "Menguap ke arah teman"]),
+        pg("Cara berbicara kepada orang tua adalah ....", ["Dengan lembut dan sopan", "Dengan membentak", "Sambil membelakangi", "Dengan suara keras"]),
+        urut("Urutkan adab makan berikut!", ["Mencuci tangan", "Membaca basmalah", "Makan dengan tangan kanan", "Membaca hamdalah"]),
+        pg("Ketika mendengar azan, sebaiknya kita ....", ["Berhenti sejenak dan menjawab azan", "Menyalakan televisi", "Terus berteriak", "Pergi bermain"]),
+        pg("Adab kepada tetangga adalah ....", ["Tidak mengganggu dan saling membantu", "Membuang sampah ke halamannya", "Membuat keributan malam hari", "Tidak pernah menyapa"]),
+        isi("Sikap rendah hati dan tidak sombong disebut ....", "tawaduk|tawadhu|tawadu|tawaduk'"),
+        pg("Saat menjenguk teman yang sakit, sebaiknya kita ....", ["Mendoakan dan menghiburnya", "Membuatnya sedih", "Bermain gim dengan berisik", "Menghabiskan makanannya"]),
+        bs("Membuang sampah sembarangan adalah adab yang baik kepada lingkungan.", false),
+        pg("Ketika berbeda pendapat dengan teman, sebaiknya kita ....", ["Bermusyawarah dengan baik", "Bertengkar", "Memusuhinya", "Memaksakan kehendak"]),
+        pg("Adab saat berada di jalan adalah ....", ["Menyingkirkan batu atau duri yang menghalangi", "Mencoret-coret tembok", "Membuang sampah di jalan", "Berlari di tengah jalan"]),
+        pas("Pasangkan tempat dengan adabnya!", [["Perpustakaan", "Tenang dan tidak berisik"], ["Kelas", "Memperhatikan guru"], ["Masjid", "Masuk dengan kaki kanan"], ["Kamar mandi", "Masuk dengan kaki kiri"]]),
+        pg("Rasulullah saw. bersabda: \"Senyummu di hadapan saudaramu adalah ....\"", ["Sedekah", "Puasa", "Zakat", "Haji"]),
+        pg("Rina menemukan dompet di kelas. Sikap yang tepat adalah ....", ["Menyerahkannya kepada wali kelas", "Menyimpannya sendiri", "Membuangnya", "Membagikan isinya"]),
+      ],
+    },
+    bunga: {
+      num: [
+        isi("1.250 × 4 = ?", "5000|5.000"),
+        isi("3/4 + 1/8 = ? (tulis dalam bentuk a/b)", "7/8"),
+        pg("25% dari 200 adalah ....", ["50", "25", "75", "100"]),
+        isi("−8 + 15 = ?", "7"),
+        pg("0,75 dalam bentuk pecahan paling sederhana adalah ....", ["3/4", "75/10", "7/5", "1/4"]),
+        isi("Luas segitiga dengan alas 10 cm dan tinggi 6 cm adalah ... cm².", "30"),
+        pas("Pasangkan pecahan dengan persennya!", [["1/2", "50%"], ["1/4", "25%"], ["3/4", "75%"], ["1/5", "20%"]]),
+        isi("12² = ?", "144"),
+        pg("Akar pangkat tiga dari 125 adalah ....", ["5", "25", "15", "3"]),
+        isi("Volume kubus dengan panjang rusuk 4 cm adalah ... cm³.", "64"),
+        pg("Pada peta berskala 1 : 100.000, jarak dua kota 5 cm. Jarak sebenarnya adalah ....", ["5 km", "50 km", "500 m", "0,5 km"]),
+        isi("Sebuah motor menempuh 120 km dalam 2 jam. Kecepatan rata-ratanya ... km/jam.", "60"),
+        pg("Rata-rata dari 7, 8, 9, 6, dan 10 adalah ....", ["8", "7", "9", "40"]),
+        urut("Urutkan bilangan bulat dari yang terkecil!", ["−5", "−2", "0", "3", "7"]),
+        isi("FPB dari 24 dan 36 adalah ....", "12"),
+        pg("KPK dari 8 dan 12 adalah ....", ["24", "48", "96", "4"]),
+        isi("Luas lingkaran dengan jari-jari 7 cm (π = 22/7) adalah ... cm².", "154"),
+        pg("Modus dari data 5, 6, 6, 7, 8, 6, 9 adalah ....", ["6", "7", "5", "9"]),
+        isi("Harga baju Rp100.000 mendapat diskon 20%. Berapa rupiah yang harus dibayar? (tulis angka saja)", "80000|80.000|rp80.000|rp 80.000"),
+        pg("Bak berisi 1.000 liter diisi air 25 liter per menit. Bak akan penuh dalam waktu ....", ["40 menit", "25 menit", "4 menit", "400 menit"]),
+      ],
+      bhs: [
+        acak("Orang yang melakukan penelitian", "PENELITI"),
+        pg("Makna ungkapan \"buah hati\" adalah ....", ["Anak yang disayangi", "Buah berbentuk hati", "Jantung", "Makanan kesukaan"]),
+        pg("Kata baku yang benar adalah ....", ["Kualitas", "Kwalitas", "Kualitet", "Kwalitet"]),
+        pas("Pasangkan ungkapan dengan artinya!", [["Panjang tangan", "Suka mencuri"], ["Besar kepala", "Sombong"], ["Ringan tangan", "Suka menolong"], ["Keras kepala", "Sulit dinasihati"]]),
+        pg("Peribahasa \"Bagai air di daun talas\" artinya ....", ["Orang yang tidak tetap pendiriannya", "Orang yang sangat rajin", "Orang yang kaya raya", "Orang yang suka menolong"]),
+        acak("Benda langit yang mengelilingi planet", "SATELIT"),
+        pg("Kalimat efektif yang benar adalah ....", ["Para siswa sedang belajar.", "Para siswa-siswa sedang belajar.", "Para para siswa sedang belajar.", "Siswa-siswa para sedang belajar."]),
+        isi("Lawan kata \"optimis\" adalah ....", "pesimis"),
+        pg("\"Ayah adalah tulang punggung keluarga.\" Makna \"tulang punggung\" adalah ....", ["Pencari nafkah utama", "Tulang di bagian punggung", "Orang yang sakit punggung", "Anak tertua"]),
+        acak("Persamaan kata \"pandai\" yang diawali huruf C", "CERDAS"),
+        bs("Kalimat \"Adik sedang membaca buku cerita.\" adalah kalimat aktif.", true),
+        pg("Bentuk pasif dari kalimat \"Ibu memasak sayur.\" adalah ....", ["Sayur dimasak oleh Ibu.", "Ibu dimasak sayur.", "Sayur memasak Ibu.", "Memasak Ibu sayur."]),
+        pg("Kata \"kebersihan\" terbentuk dari ....", ["ke-an + bersih", "ber- + sih", "keber- + sih", "ke- + bersihan"]),
+        urut("Susun menjadi kalimat yang efektif!", ["Kami", "mengunjungi", "museum", "sejarah", "kemarin"]),
+        acak("Hewan pemakan tumbuhan disebut", "HERBIVORA"),
+        pg("\"Angin berbisik di telingaku.\" Kalimat tersebut menggunakan majas ....", ["Personifikasi", "Hiperbola", "Metafora", "Simile"]),
+        isi("Kata baku dari \"resiko\" adalah ....", "risiko"),
+        pas("Pasangkan majas dengan contohnya!", [["Hiperbola", "Suaranya menggelegar membelah langit"], ["Personifikasi", "Bunga menari ditiup angin"], ["Simile", "Wajahnya bagai bulan purnama"], ["Metafora", "Dia kutu buku di kelas"]]),
+        pg("Pantun memiliki pola rima ....", ["a-b-a-b", "a-a-a-a", "a-b-b-a", "a-a-b-b"]),
+        pg("Kata tanya untuk menanyakan alasan adalah ....", ["Mengapa", "Kapan", "Di mana", "Siapa"]),
+      ],
+      iman: [
+        pg("Iman artinya ....", ["Membenarkan dengan hati, mengucapkan dengan lisan, dan mengamalkan dengan perbuatan", "Hanya mengucapkan dengan lisan", "Hanya mengetahui", "Hanya mendengar"]),
+        pg("Malaikat yang bertugas bertanya di alam kubur adalah ....", ["Munkar dan Nakir", "Rakib dan Atid", "Jibril dan Mikail", "Malik dan Ridwan"]),
+        pas("Pasangkan nama hari akhir dengan artinya!", [["Yaumul Ba'ats", "Hari kebangkitan"], ["Yaumul Hisab", "Hari perhitungan amal"], ["Yaumul Mizan", "Hari penimbangan amal"], ["Yaumul Jaza'", "Hari pembalasan"]]),
+        pg("Qada adalah ....", ["Ketetapan Allah sejak zaman azali", "Usaha manusia", "Doa sebelum tidur", "Hari pembalasan"]),
+        bs("Nabi Ibrahim as. termasuk rasul Ulul Azmi.", true),
+        isi("Jumlah rasul Ulul Azmi ada .... (tulis angkanya)", "5|lima"),
+        pg("Nisab zakat emas adalah ....", ["85 gram", "20 gram", "100 gram", "50 gram"]),
+        pg("Ibadah haji dilaksanakan pada bulan ....", ["Zulhijah", "Ramadan", "Muharram", "Syawal"]),
+        urut("Urutkan rukun haji berikut!", ["Ihram", "Wukuf di Arafah", "Tawaf ifadah", "Sa'i", "Tahalul (mencukur rambut)"]),
+        pg("Wukuf dilaksanakan di ....", ["Padang Arafah", "Mina", "Muzdalifah", "Masjid Nabawi"]),
+        pg("Besar zakat fitrah untuk satu orang adalah ....", ["Sekitar 2,5 kg makanan pokok", "1 kg makanan pokok", "10 kg makanan pokok", "5 gram emas"]),
+        pg("Contoh perilaku beriman kepada qada dan qadar adalah ....", ["Berusaha, berdoa, lalu bertawakal", "Pasrah tanpa berusaha", "Menyalahkan orang lain", "Mudah putus asa"]),
+        pas("Pasangkan rasul dengan mukjizatnya!", [["Nabi Musa as.", "Tongkat yang membelah lautan"], ["Nabi Ibrahim as.", "Tidak terbakar oleh api"], ["Nabi Isa as.", "Menyembuhkan orang buta"], ["Nabi Muhammad saw.", "Al-Qur'an"]]),
+        bs("Puasa Ramadan mulai diwajibkan pada tahun ke-2 Hijriah.", true),
+        isi("Sifat wajib rasul yang artinya \"jujur\" adalah ....", "sidiq|siddiq|shiddiq|shidiq|sidik"),
+        pas("Pasangkan sifat wajib rasul dengan artinya!", [["Sidiq", "Jujur"], ["Amanah", "Dapat dipercaya"], ["Tablig", "Menyampaikan"], ["Fatanah", "Cerdas"]]),
+        pg("Hal yang membatalkan puasa adalah ....", ["Makan dan minum dengan sengaja", "Makan karena lupa", "Mandi", "Tidur siang"]),
+        pg("Orang yang berhak menerima zakat disebut ....", ["Mustahik", "Muzaki", "Amil", "Musafir"]),
+        isi("Golongan yang berhak menerima zakat ada ... golongan. (tulis angkanya)", "8|delapan"),
+        pg("Hikmah salat berjamaah adalah ....", ["Mempererat persaudaraan sesama muslim", "Agar cepat selesai", "Supaya dipuji orang", "Agar tidak perlu wudu"]),
+      ],
+      adab: [
+        pg("Adab menuntut ilmu yang benar adalah ....", ["Ikhlas, rajin, dan menghormati guru", "Belajar hanya saat ujian", "Mengobrol saat guru menjelaskan", "Malu bertanya"]),
+        pg("Adab menggunakan media sosial adalah ....", ["Tidak menyebarkan berita bohong (hoaks)", "Membagikan semua berita tanpa dibaca", "Mengejek orang di kolom komentar", "Menyebarkan foto teman tanpa izin"]),
+        bs("Tabayun artinya memeriksa kebenaran berita sebelum mempercayai atau menyebarkannya.", true),
+        pas("Pasangkan akhlak terpuji dengan artinya!", [["Ikhlas", "Beramal hanya karena Allah"], ["Qanaah", "Merasa cukup dengan pemberian Allah"], ["Tawakal", "Berserah diri kepada Allah setelah berusaha"], ["Istikamah", "Teguh dalam kebaikan"]]),
+        pg("Sifat tercela \"hasad\" artinya ....", ["Iri dan dengki", "Sombong", "Pemarah", "Pemalas"]),
+        pg("Lawan dari sifat sombong (takabur) adalah ....", ["Tawaduk", "Hasad", "Riya", "Namimah"]),
+        isi("Beribadah agar dipuji orang lain disebut ....", "riya|ria|riya'"),
+        pg("Teman di grup kelas mengirim pesan yang mengejek teman lain. Sikapmu adalah ....", ["Mengingatkan dengan baik dan tidak ikut mengejek", "Ikut mengejek", "Menyebarkan pesannya", "Menambahkan stiker lucu"]),
+        pg("Birrul walidain artinya ....", ["Berbakti kepada orang tua", "Menghormati guru", "Menyayangi teman", "Menjaga lingkungan"]),
+        urut("Urutkan rukun wudu berikut!", ["Niat", "Membasuh muka", "Membasuh tangan sampai siku", "Mengusap sebagian kepala", "Membasuh kaki sampai mata kaki"]),
+        pg("Namimah artinya ....", ["Mengadu domba", "Membicarakan keburukan orang", "Berbohong", "Iri hati"]),
+        pg("Ghibah artinya ....", ["Membicarakan keburukan orang lain di belakangnya", "Memuji orang lain", "Menolong orang lain", "Menjenguk orang sakit"]),
+        bs("Menepati janji adalah salah satu tanda orang munafik.", false),
+        pg("Tanda-tanda orang munafik menurut hadis adalah ....", ["Berbohong, ingkar janji, dan khianat", "Jujur, amanah, dan rajin", "Sabar, syukur, dan ikhlas", "Ramah, sopan, dan dermawan"]),
+        pg("Adab kepada guru adalah ....", ["Menghormati dan mendoakan guru", "Membantah dengan kasar", "Mengejek di belakangnya", "Mengabaikan nasihatnya"]),
+        pas("Pasangkan keadaan dengan sikap yang tepat!", [["Mendapat nilai bagus", "Bersyukur dan tidak sombong"], ["Tertimpa musibah", "Sabar dan berdoa"], ["Diberi amanah", "Menjaganya dengan baik"], ["Berbuat salah", "Bertobat dan meminta maaf"]]),
+        isi("Sikap merasa cukup atas rezeki dari Allah disebut ....", "qanaah|kanaah|qana'ah"),
+        pg("Menjaga kebersihan termasuk adab karena ....", ["Kebersihan adalah sebagian dari iman", "Agar dipuji orang", "Karena disuruh saja", "Agar mendapat hadiah"]),
+        pg("Contoh sikap toleransi di sekolah adalah ....", ["Menghormati teman yang sedang beribadah sesuai agamanya", "Mengganggu teman yang beribadah", "Hanya mau berteman dengan yang seagama", "Menertawakan perbedaan"]),
+        pg("Saat ujian, temanmu meminta contekan. Sikap terbaik adalah ....", ["Menolak dengan sopan dan mengajaknya belajar bersama", "Memberikan contekan", "Melaporkan sambil berteriak", "Memarahinya"]),
+      ],
+    },
+  };
+})();
+
+</script>
+<script>/* soal-literasi.js */
+/* Bank soal Literasi: setiap tahap berisi beberapa bacaan, dan setiap bacaan punya beberapa soal.
+   Jumlah soal tiap tahap = 20. Bacaan ditampilkan sekali, lalu soal-soalnya berurutan. */
+(function () {
+  const { pg, bs, isi, urut, pas } = window.Q;
+  const B = (b, q) => ({ b, q });
+
+  const benih = [
+    [ /* Tahap 1 */
+      B("Namaku Dina. Aku punya kucing. Kucingku bernama Mimi. Bulunya putih. Mimi suka minum susu.", [
+        pg("Siapa nama kucing Dina?", ["Mimi", "Dina", "Momo", "Mini"]),
+        bs("Bulu Mimi berwarna hitam.", false),
+        isi("Mimi suka minum ....", "susu"),
+        pg("Hewan apa yang dimiliki Dina?", ["Kucing", "Anjing", "Kelinci", "Ayam"]),
+        pg("Siapa pemilik Mimi?", ["Dina", "Budi", "Ibu", "Rina"]),
+      ]),
+      B("Pagi hari, Budi bangun tidur. Ia mandi, lalu sarapan nasi goreng. Setelah itu, Budi berangkat ke sekolah naik sepeda.", [
+        urut("Urutkan kegiatan Budi di pagi hari!", ["Bangun tidur", "Mandi", "Sarapan", "Berangkat ke sekolah"]),
+        pg("Budi sarapan apa?", ["Nasi goreng", "Roti", "Bubur", "Mi"]),
+        pg("Budi pergi ke sekolah naik apa?", ["Sepeda", "Mobil", "Bus", "Kapal"]),
+        bs("Budi mandi sebelum sarapan.", true),
+        pg("Kapan Budi bangun tidur?", ["Pagi hari", "Siang hari", "Sore hari", "Malam hari"]),
+      ]),
+      B("Ini bola Rudi. Bolanya bulat dan berwarna merah. Rudi bermain bola di lapangan bersama Andi. Mereka bermain dengan gembira.", [
+        pg("Apa warna bola Rudi?", ["Merah", "Biru", "Hijau", "Kuning"]),
+        pg("Bagaimana bentuk bola Rudi?", ["Bulat", "Kotak", "Segitiga", "Lonjong"]),
+        pg("Di mana Rudi bermain bola?", ["Di lapangan", "Di kamar", "Di dapur", "Di pantai"]),
+        isi("Rudi bermain bola bersama ....", "andi"),
+        bs("Rudi dan Andi bermain dengan sedih.", false),
+      ]),
+      B("Kakak punya tiga ekor ikan. Ikannya berwarna oranye. Setiap pagi, Kakak memberi makan ikan. Ikan-ikan itu tinggal di akuarium.", [
+        isi("Berapa ekor ikan milik Kakak? (tulis angkanya)", "3|tiga"),
+        pg("Apa warna ikan Kakak?", ["Oranye", "Hitam", "Putih", "Ungu"]),
+        pg("Di mana ikan-ikan itu tinggal?", ["Di akuarium", "Di sungai", "Di laut", "Di sawah"]),
+        pg("Kapan Kakak memberi makan ikan?", ["Setiap pagi", "Setiap malam", "Setiap Minggu", "Tidak pernah"]),
+        bs("Kakak punya lima ekor ikan.", false),
+      ]),
+    ],
+    [ /* Tahap 2 */
+      B("Ibu membeli lima buah apel di pasar. Apelnya berwarna merah dan rasanya manis. Ibu memberi dua apel kepada adik.", [
+        isi("Berapa buah apel yang dibeli Ibu? (tulis angkanya)", "5|lima"),
+        pg("Di mana Ibu membeli apel?", ["Di pasar", "Di sekolah", "Di kebun", "Di toko buku"]),
+        pg("Bagaimana rasa apelnya?", ["Manis", "Asam", "Pahit", "Asin"]),
+        isi("Berapa apel yang diberikan kepada adik? (tulis angkanya)", "2|dua"),
+        pg("Apa warna apel yang dibeli Ibu?", ["Merah", "Hijau", "Kuning", "Ungu"]),
+      ]),
+      B("Di kebun ada Kakek, Nenek, dan Rina. Kakek menanam jagung. Nenek menyiram bunga. Rina memberi makan ayam.", [
+        pas("Pasangkan tokoh dengan kegiatannya!", [["Kakek", "Menanam jagung"], ["Nenek", "Menyiram bunga"], ["Rina", "Memberi makan ayam"]]),
+        pg("Siapa yang menyiram bunga?", ["Nenek", "Kakek", "Rina", "Ibu"]),
+        bs("Kakek menanam padi.", false),
+        pg("Di mana mereka berada?", ["Di kebun", "Di pasar", "Di sekolah", "Di masjid"]),
+        pg("Rina memberi makan ....", ["Ayam", "Kucing", "Ikan", "Sapi"]),
+      ]),
+      B("Hari Minggu, Lala dan Ayah pergi ke kebun binatang. Di sana Lala melihat gajah yang besar. Gajah itu sedang makan pisang. Lala juga melihat jerapah yang lehernya panjang.", [
+        pg("Kapan Lala pergi ke kebun binatang?", ["Hari Minggu", "Hari Senin", "Hari Rabu", "Hari Jumat"]),
+        pg("Lala pergi bersama siapa?", ["Ayah", "Ibu", "Kakak", "Nenek"]),
+        pg("Gajah sedang makan ....", ["Pisang", "Rumput", "Daging", "Roti"]),
+        pas("Pasangkan hewan dengan cirinya!", [["Gajah", "Badannya besar"], ["Jerapah", "Lehernya panjang"]]),
+        isi("Lala pergi ke kebun ....", "binatang"),
+      ]),
+      B("Sore itu langit mendung. Tidak lama kemudian, hujan turun. Edo segera mengangkat jemuran milik Ibu. Ibu tersenyum dan berkata, \"Terima kasih, Edo. Kamu anak yang rajin.\"", [
+        pg("Bagaimana keadaan langit sore itu?", ["Mendung", "Cerah", "Panas terik", "Berpelangi"]),
+        pg("Apa yang dilakukan Edo?", ["Mengangkat jemuran", "Bermain hujan", "Tidur siang", "Menonton televisi"]),
+        pg("Apa yang dikatakan Ibu kepada Edo?", ["Terima kasih", "Maaf", "Selamat pagi", "Sampai jumpa"]),
+        pg("Edo adalah anak yang ....", ["Rajin", "Malas", "Pemarah", "Penakut"]),
+        urut("Urutkan kejadian dalam bacaan!", ["Langit mendung", "Hujan turun", "Edo mengangkat jemuran", "Ibu berterima kasih"]),
+      ]),
+    ],
+    [ /* Tahap 3 */
+      B("Hari ini hujan turun deras. Sinta memakai jas hujan dan sepatu bot. Ia tidak mau bajunya basah.", [
+        pg("Mengapa Sinta memakai jas hujan?", ["Agar bajunya tidak basah", "Karena cuaca panas", "Karena mau berenang", "Karena ingin bergaya"]),
+        pg("Bagaimana cuaca hari itu?", ["Hujan deras", "Cerah", "Panas terik", "Bersalju"]),
+        isi("Sinta memakai jas hujan dan sepatu ....", "bot|boot"),
+        bs("Sinta ingin bajunya basah.", false),
+        pg("Apa saja yang dipakai Sinta?", ["Jas hujan dan sepatu bot", "Topi dan sandal", "Kaus dan celana pendek", "Jaket dan sarung tangan"]),
+      ]),
+      B("Pak Tani menanam padi di sawah. Setiap hari ia mengairi sawahnya. Tiga bulan kemudian, padi menguning. Pak Tani pun memanen padi dengan gembira.", [
+        pg("Apa yang ditanam Pak Tani?", ["Padi", "Jagung", "Cabai", "Tomat"]),
+        pg("Di mana Pak Tani menanam?", ["Di sawah", "Di kebun", "Di halaman", "Di hutan"]),
+        isi("Padi menguning setelah ... bulan. (tulis angkanya)", "3|tiga"),
+        urut("Urutkan kegiatan Pak Tani!", ["Menanam padi", "Mengairi sawah", "Padi menguning", "Memanen padi"]),
+        bs("Pak Tani sedih saat panen.", false),
+      ]),
+      B("Nina berulang tahun yang ketujuh. Teman-temannya datang ke rumah. Ibu membuat kue cokelat yang besar. Di atas kue ada tujuh lilin. Semua bernyanyi bersama.", [
+        isi("Berapa umur Nina sekarang? (tulis angkanya)", "7|tujuh"),
+        pg("Kue apa yang dibuat Ibu?", ["Kue cokelat", "Kue keju", "Kue pandan", "Kue stroberi"]),
+        pg("Siapa yang membuat kue?", ["Ibu", "Nina", "Ayah", "Teman Nina"]),
+        bs("Di atas kue ada lima lilin.", false),
+        pg("Apa yang dilakukan semua orang?", ["Bernyanyi bersama", "Tidur siang", "Bermain bola", "Pergi ke pasar"]),
+      ]),
+      B("Semut-semut berjalan berbaris. Mereka membawa remah roti ke sarangnya. Semut bekerja sama dengan teman-temannya. Walaupun kecil, semut sangat kuat dan rajin.", [
+        pg("Apa yang dibawa semut?", ["Remah roti", "Daun", "Batu", "Air"]),
+        pg("Ke mana semut membawa makanan?", ["Ke sarangnya", "Ke sungai", "Ke sekolah", "Ke pasar"]),
+        pg("Bagaimana semut berjalan?", ["Berbaris", "Berlari", "Melompat", "Terbang"]),
+        bs("Semut bekerja sendiri-sendiri.", false),
+        pg("Sifat semut dalam bacaan adalah ....", ["Rajin dan suka bekerja sama", "Malas dan sombong", "Penakut", "Pemarah"]),
+      ]),
+    ],
+    [ /* Tahap 4 */
+      B("Tono melihat temannya jatuh dari sepeda. Tono segera menolong dan membawanya ke UKS. Temannya berkata, \"Terima kasih, Tono.\"", [
+        pg("Apa yang dilakukan Tono?", ["Menolong temannya", "Menertawakan temannya", "Pulang ke rumah", "Bermain sepeda"]),
+        pg("Sifat Tono adalah ....", ["Suka menolong", "Sombong", "Pemalas", "Pemarah"]),
+        urut("Susun kata-kata ini menjadi kalimat yang benar!", ["Tono", "membawa", "temannya", "ke", "UKS"]),
+        pg("Ke mana Tono membawa temannya?", ["Ke UKS", "Ke kantin", "Ke perpustakaan", "Ke lapangan"]),
+        pg("Apa yang dikatakan teman Tono?", ["Terima kasih, Tono.", "Selamat pagi, Tono.", "Maaf, Tono.", "Sampai jumpa, Tono."]),
+      ]),
+      B("Pada hari Senin, kelas Bu Ani mengadakan piket. Dodi menyapu lantai. Mira menghapus papan tulis. Rani membuang sampah ke tempat sampah. Kelas menjadi bersih dan rapi.", [
+        pas("Pasangkan anak dengan tugas piketnya!", [["Dodi", "Menyapu lantai"], ["Mira", "Menghapus papan tulis"], ["Rani", "Membuang sampah"]]),
+        pg("Pada hari apa mereka piket?", ["Senin", "Selasa", "Kamis", "Sabtu"]),
+        pg("Siapa guru kelas mereka?", ["Bu Ani", "Pak Budi", "Bu Rina", "Pak Dodi"]),
+        pg("Bagaimana keadaan kelas setelah piket?", ["Bersih dan rapi", "Kotor", "Berantakan", "Gelap"]),
+        bs("Mira menyapu lantai.", false),
+      ]),
+      B("Kelinci dan kura-kura berlomba lari. Kelinci berlari sangat cepat, lalu tertidur di bawah pohon. Kura-kura terus berjalan pelan tanpa berhenti. Akhirnya, kura-kura menang.", [
+        pg("Siapa yang menang lomba?", ["Kura-kura", "Kelinci", "Keduanya", "Tidak ada"]),
+        pg("Mengapa kelinci kalah?", ["Karena tertidur di bawah pohon", "Karena kakinya sakit", "Karena tersesat", "Karena berhenti makan"]),
+        pg("Pesan dari cerita tersebut adalah ....", ["Jangan sombong dan teruslah berusaha", "Tidur itu harus lama", "Berlari itu tidak baik", "Kura-kura itu lambat"]),
+        urut("Urutkan kejadian dalam cerita!", ["Kelinci dan kura-kura berlomba", "Kelinci tertidur", "Kura-kura terus berjalan", "Kura-kura menang"]),
+        bs("Kura-kura berjalan sangat cepat.", false),
+      ]),
+      B("Pelangi, pelangi\nIndah warnamu\nMerah, kuning, hijau\nDi langit yang biru", [
+        pg("Puisi tersebut menceritakan tentang ....", ["Pelangi", "Matahari", "Bulan", "Awan"]),
+        pg("Apa warna langit dalam puisi?", ["Biru", "Merah", "Hijau", "Kuning"]),
+        bs("Pelangi berada di langit.", true),
+        pg("Warna yang TIDAK disebut dalam puisi adalah ....", ["Ungu", "Merah", "Kuning", "Hijau"]),
+        isi("Warna pelangi itu ....", "indah"),
+      ]),
+    ],
+  ];
+
+  const tunas = [
+    [ /* Tahap 1 */
+      B("Kupu-kupu berasal dari telur. Telur menetas menjadi ulat. Ulat makan daun sangat banyak, lalu berubah menjadi kepompong. Setelah beberapa hari, kepompong berubah menjadi kupu-kupu yang cantik. Perubahan bentuk ini disebut metamorfosis.", [
+        urut("Urutkan daur hidup kupu-kupu!", ["Telur", "Ulat", "Kepompong", "Kupu-kupu"]),
+        isi("Perubahan bentuk dari telur hingga menjadi kupu-kupu disebut ....", "metamorfosis"),
+        pg("Apa makanan ulat menurut bacaan?", ["Daun", "Nektar", "Buah", "Biji"]),
+        pg("Ide pokok bacaan tersebut adalah ....", ["Proses kupu-kupu tumbuh dari telur", "Ulat suka makan daun", "Kupu-kupu itu cantik", "Kepompong berwarna hijau"]),
+        pg("Apa yang terjadi pada ulat setelah makan banyak daun?", ["Berubah menjadi kepompong", "Menjadi telur lagi", "Langsung terbang", "Masuk ke dalam tanah"]),
+        bs("Kupu-kupu langsung keluar dari telur.", false),
+        pg("Kata \"menetas\" artinya ....", ["Keluar dari telur", "Masuk ke telur", "Bertelur", "Tidur"]),
+      ]),
+      B("Desa Sukamaju terkenal dengan sawahnya yang luas. Setiap pagi, para petani berangkat ke sawah. Saat musim panen tiba, warga bergotong royong memanen padi. Hasil panen dijual ke pasar dan sebagian disimpan di lumbung desa.", [
+        pg("Desa Sukamaju terkenal dengan ....", ["Sawahnya yang luas", "Pantainya yang indah", "Gunungnya yang tinggi", "Pabriknya yang besar"]),
+        bs("Seluruh hasil panen dijual ke pasar.", false),
+        pg("Kata \"bergotong royong\" artinya ....", ["Bekerja bersama-sama", "Bekerja sendirian", "Bermalas-malasan", "Berlomba-lomba"]),
+        isi("Sebagian hasil panen disimpan di ....", "lumbung|lumbung desa"),
+        pg("Kapan warga bergotong royong?", ["Saat musim panen", "Setiap malam", "Saat hujan", "Saat libur sekolah"]),
+        pg("Pekerjaan sebagian besar warga desa adalah ....", ["Petani", "Nelayan", "Pilot", "Penjahit"]),
+        isi("Hasil panen dijual ke ....", "pasar"),
+      ]),
+      B("Rina punya sahabat bernama Sari. Suatu hari, Sari tidak masuk sekolah karena sakit. Sepulang sekolah, Rina menjenguk Sari. Ia membawa buku catatan pelajaran hari itu agar Sari tidak ketinggalan. Sari sangat senang dan berterima kasih.", [
+        pg("Mengapa Sari tidak masuk sekolah?", ["Karena sakit", "Karena libur", "Karena terlambat", "Karena pindah rumah"]),
+        pg("Apa yang dibawa Rina?", ["Buku catatan pelajaran", "Mainan", "Kue", "Bunga"]),
+        pg("Mengapa Rina membawa buku catatan?", ["Agar Sari tidak ketinggalan pelajaran", "Agar Sari bermain", "Agar Rina dipuji", "Agar bukunya dijual"]),
+        pg("Kapan Rina menjenguk Sari?", ["Sepulang sekolah", "Sebelum sekolah", "Tengah malam", "Saat istirahat"]),
+        pg("Sifat Rina adalah ....", ["Peduli dan setia kawan", "Egois", "Pemalas", "Penakut"]),
+        bs("Sari merasa sedih saat dijenguk Rina.", false),
+      ]),
+    ],
+    [ /* Tahap 2 */
+      B("Ibu, kasihmu tak terhingga\nEngkau rawat aku sejak lahir\nTanpa lelah, tanpa pamrih\nDoamu menemani langkahku", [
+        pg("Puisi tersebut bertema ....", ["Kasih sayang ibu", "Keindahan alam", "Persahabatan", "Sekolah"]),
+        pg("Arti \"tanpa pamrih\" adalah ....", ["Tidak mengharap balasan", "Tidak pernah lelah", "Tidak pernah marah", "Tidak pernah pergi"]),
+        pg("Siapa yang dimaksud \"engkau\" dalam puisi?", ["Ibu", "Ayah", "Guru", "Teman"]),
+        isi("Puisi tersebut terdiri dari ... baris. (tulis angkanya)", "4|empat"),
+        pg("Arti \"tak terhingga\" adalah ....", ["Tidak ada batasnya", "Sangat sedikit", "Sudah habis", "Tidak ada"]),
+        bs("Puisi tersebut menceritakan keindahan pantai.", false),
+        pg("Sikap kita kepada ibu setelah membaca puisi tersebut adalah ....", ["Berbakti dan menyayangi ibu", "Membantah ibu", "Tidak peduli", "Marah kepada ibu"]),
+      ]),
+      B("Cara membuat teh manis: Siapkan gelas, sendok, teh celup, gula, dan air panas. Masukkan teh celup ke dalam gelas. Tuang air panas ke dalam gelas. Tambahkan dua sendok gula, lalu aduk hingga larut.", [
+        urut("Urutkan langkah membuat teh manis!", ["Siapkan alat dan bahan", "Masukkan teh celup ke gelas", "Tuang air panas", "Tambahkan gula lalu aduk"]),
+        isi("Berapa sendok gula yang ditambahkan? (tulis angkanya)", "2|dua"),
+        pg("Teks tersebut termasuk jenis teks ....", ["Prosedur (petunjuk)", "Cerita", "Puisi", "Berita"]),
+        pg("Bahan yang TIDAK digunakan adalah ....", ["Susu", "Gula", "Teh celup", "Air panas"]),
+        pg("Setelah gula dimasukkan, langkah selanjutnya adalah ....", ["Mengaduk hingga larut", "Membuang teh", "Menuang air dingin", "Memasukkan es"]),
+        bs("Air yang digunakan adalah air dingin.", false),
+        pg("Alat yang dibutuhkan adalah ....", ["Gelas dan sendok", "Piring dan garpu", "Panci dan wajan", "Pisau dan talenan"]),
+      ]),
+      B("Indonesia memiliki banyak pulau. Jumlahnya lebih dari 17.000 pulau. Karena itu, Indonesia disebut negara kepulauan. Pulau-pulau besar di Indonesia antara lain Sumatra, Jawa, Kalimantan, Sulawesi, dan Papua. Setiap pulau memiliki budaya, bahasa daerah, dan makanan khas yang beragam.", [
+        pg("Indonesia disebut negara ....", ["Kepulauan", "Gurun", "Salju", "Benua"]),
+        isi("Indonesia memiliki lebih dari ... pulau. (tulis angkanya)", "17000|17.000"),
+        pg("Pulau yang TIDAK disebut dalam bacaan adalah ....", ["Bali", "Jawa", "Sumatra", "Papua"]),
+        pg("Ide pokok bacaan tersebut adalah ....", ["Indonesia negara kepulauan dengan budaya beragam", "Pulau Jawa paling besar", "Makanan khas Papua", "Bahasa daerah di Sumatra"]),
+        bs("Setiap pulau di Indonesia memiliki budaya yang sama persis.", false),
+        pg("Kata \"beragam\" artinya ....", ["Bermacam-macam", "Sama saja", "Sedikit", "Sendiri"]),
+      ]),
+    ],
+    [ /* Tahap 3 */
+      B("Seekor kancil ingin menyeberangi sungai yang penuh buaya. Kancil berkata, \"Raja menyuruhku menghitung jumlah kalian. Berbarislah!\" Buaya-buaya pun berbaris. Kancil melompat di atas punggung mereka sambil menghitung, lalu sampai di seberang dengan selamat.", [
+        pg("Tokoh utama dalam cerita tersebut adalah ....", ["Kancil", "Buaya", "Raja", "Gajah"]),
+        pg("Sifat kancil dalam cerita tersebut adalah ....", ["Cerdik", "Penakut", "Pemalas", "Sombong"]),
+        bs("Buaya berhasil menangkap kancil.", false),
+        pas("Pasangkan unsur cerita dengan isinya!", [["Tokoh", "Kancil dan buaya"], ["Latar tempat", "Sungai"], ["Masalah", "Kancil ingin menyeberang"], ["Penyelesaian", "Kancil melompati punggung buaya"]]),
+        pg("Bagaimana cara kancil menyeberangi sungai?", ["Melompat di atas punggung buaya", "Berenang", "Naik perahu", "Melewati jembatan"]),
+        pg("Alasan apa yang dibuat kancil kepada buaya?", ["Raja menyuruhnya menghitung buaya", "Ia ingin berteman", "Ia lapar", "Ia ingin berenang"]),
+        pg("Cerita yang tokohnya hewan seperti ini disebut ....", ["Fabel", "Puisi", "Biografi", "Berita"]),
+      ]),
+      B("Sampah plastik sulit terurai. Plastik membutuhkan waktu ratusan tahun untuk hancur di dalam tanah. Jika dibuang ke sungai, sampah plastik dapat menyumbat aliran air dan menyebabkan banjir. Oleh karena itu, kita perlu mengurangi penggunaan plastik, misalnya dengan membawa botol minum dan tas belanja sendiri.", [
+        pg("Mengapa sampah plastik berbahaya?", ["Sulit terurai dan bisa menyebabkan banjir", "Mudah hancur", "Bisa dimakan", "Membuat tanah subur"]),
+        pg("Berapa lama plastik hancur di dalam tanah?", ["Ratusan tahun", "Satu hari", "Satu minggu", "Satu bulan"]),
+        pg("Cara mengurangi sampah plastik menurut bacaan adalah ....", ["Membawa botol minum dan tas belanja sendiri", "Membuang plastik ke sungai", "Membeli plastik lebih banyak", "Menyimpan plastik di kolong meja"]),
+        pg("Kata \"terurai\" artinya ....", ["Hancur menjadi bagian kecil", "Menjadi besar", "Menjadi baru", "Terbang"]),
+        bs("Sampah plastik di sungai dapat menyebabkan banjir.", true),
+        pg("Bacaan tersebut termasuk teks ....", ["Informasi", "Puisi", "Dongeng", "Resep"]),
+        isi("Sampah plastik dapat menyumbat aliran ....", "air"),
+      ]),
+      B("Setiap tanggal 17 Agustus, bangsa Indonesia memperingati Hari Kemerdekaan. Di kampung Dimas, warga mengadakan berbagai lomba, seperti balap karung, makan kerupuk, dan tarik tambang. Dimas mengikuti lomba makan kerupuk dan meraih juara kedua. Ia mendapat hadiah buku tulis.", [
+        pg("Hari Kemerdekaan Indonesia diperingati setiap tanggal ....", ["17 Agustus", "1 Juni", "2 Mei", "28 Oktober"]),
+        pg("Lomba apa yang diikuti Dimas?", ["Makan kerupuk", "Balap karung", "Tarik tambang", "Panjat pinang"]),
+        pg("Dimas meraih juara ....", ["Kedua", "Pertama", "Ketiga", "Harapan"]),
+        pg("Apa hadiah yang didapat Dimas?", ["Buku tulis", "Sepeda", "Tas", "Bola"]),
+        bs("Lomba diadakan untuk memperingati Hari Pendidikan.", false),
+        pg("Lomba yang TIDAK disebutkan dalam bacaan adalah ....", ["Panjat pinang", "Balap karung", "Tarik tambang", "Makan kerupuk"]),
+      ]),
+    ],
+    [ /* Tahap 4 */
+      B("Pada hari Sabtu, siswa SD Harapan mengadakan kerja bakti membersihkan lingkungan sekolah. Kegiatan dimulai pukul 07.00 dan selesai pukul 10.00. Kepala sekolah berharap sekolah menjadi bersih dan nyaman untuk belajar.", [
+        isi("Berapa jam kerja bakti berlangsung? (tulis angkanya)", "3|tiga"),
+        pg("Mengapa kerja bakti diadakan?", ["Agar sekolah bersih dan nyaman", "Karena hari libur", "Untuk mengikuti lomba", "Karena turun hujan"]),
+        pg("Judul yang paling cocok untuk bacaan tersebut adalah ....", ["Kerja Bakti di SD Harapan", "Liburan ke Pantai", "Lomba Lari Antarkelas", "Peringatan Hari Guru"]),
+        pg("Pada hari apa kerja bakti dilaksanakan?", ["Sabtu", "Senin", "Rabu", "Minggu"]),
+        pg("Siapa yang berharap sekolah menjadi bersih?", ["Kepala sekolah", "Ketua kelas", "Orang tua", "Penjaga sekolah"]),
+        pg("Bacaan tersebut termasuk teks ....", ["Berita", "Puisi", "Dongeng", "Surat"]),
+        bs("Kerja bakti dimulai pukul 08.00.", false),
+      ]),
+      B("Rumah adat Indonesia sangat beragam. Rumah Gadang berasal dari Sumatra Barat. Atapnya runcing seperti tanduk kerbau. Rumah Joglo berasal dari Jawa Tengah dan memiliki atap yang tinggi di bagian tengah. Honai berasal dari Papua. Bentuknya bulat dengan atap dari jerami agar tetap hangat.", [
+        pas("Pasangkan rumah adat dengan daerah asalnya!", [["Rumah Gadang", "Sumatra Barat"], ["Joglo", "Jawa Tengah"], ["Honai", "Papua"]]),
+        pg("Bagaimana bentuk atap Rumah Gadang?", ["Runcing seperti tanduk kerbau", "Bulat dari jerami", "Datar", "Terbuat dari kaca"]),
+        pg("Mengapa atap Honai terbuat dari jerami?", ["Agar tetap hangat", "Agar terlihat tinggi", "Agar mudah dibongkar", "Agar dingin"]),
+        bs("Honai berbentuk kotak.", false),
+        pg("Ide pokok bacaan tersebut adalah ....", ["Rumah adat Indonesia beragam bentuknya", "Rumah Gadang paling bagus", "Cara membuat atap jerami", "Kerbau di Sumatra"]),
+        isi("Rumah Joglo berasal dari Jawa ....", "tengah"),
+        pg("Rumah adat yang atapnya tinggi di bagian tengah adalah ....", ["Joglo", "Honai", "Rumah Gadang", "Rumah Panggung"]),
+      ]),
+      B("PENGUMUMAN\nDiberitahukan kepada seluruh siswa kelas 4 bahwa pada hari Jumat, 12 Mei, akan diadakan kunjungan ke museum. Siswa berkumpul di halaman sekolah pukul 07.30. Siswa wajib memakai seragam olahraga dan membawa bekal makan siang.\nKepala Sekolah", [
+        pg("Pengumuman tersebut ditujukan kepada ....", ["Seluruh siswa kelas 4", "Seluruh guru", "Orang tua siswa", "Siswa kelas 6"]),
+        pg("Kegiatan apa yang akan diadakan?", ["Kunjungan ke museum", "Lomba lari", "Ujian", "Kerja bakti"]),
+        pg("Di mana siswa berkumpul?", ["Di halaman sekolah", "Di museum", "Di kelas", "Di kantin"]),
+        isi("Siswa berkumpul pukul ....", "07.30|7.30|07:30|7:30"),
+        pg("Pakaian yang wajib dipakai adalah ....", ["Seragam olahraga", "Seragam batik", "Baju bebas", "Seragam pramuka"]),
+        bs("Siswa tidak perlu membawa bekal.", false),
+      ]),
+    ],
+  ];
+
+  const bunga = [
+    [ /* Tahap 1 */
+      B("Hutan mangrove banyak tumbuh di pesisir pantai. Akar mangrove yang kuat mampu menahan ombak sehingga mencegah abrasi atau pengikisan pantai. Selain itu, hutan mangrove menjadi tempat berkembang biak bagi ikan, kepiting, dan udang. Sayangnya, banyak hutan mangrove ditebang untuk dijadikan tambak dan permukiman.", [
+        pg("Gagasan utama bacaan tersebut adalah ....", ["Manfaat hutan mangrove dan ancamannya", "Cara membuat tambak", "Jenis-jenis ikan laut", "Keindahan pantai"]),
+        isi("Pengikisan pantai oleh ombak disebut ....", "abrasi"),
+        bs("Hutan mangrove hanya bermanfaat sebagai rumah kepiting.", false),
+        pg("Penyebab berkurangnya hutan mangrove menurut bacaan adalah ....", ["Ditebang untuk tambak dan permukiman", "Dimakan ikan", "Terkena hujan", "Tersapu ombak"]),
+        pg("Sikap yang tepat setelah membaca teks tersebut adalah ....", ["Ikut menjaga dan menanam mangrove", "Menebang mangrove", "Membuang sampah ke pantai", "Tidak peduli"]),
+        pg("Hewan yang berkembang biak di hutan mangrove adalah ....", ["Ikan, kepiting, dan udang", "Harimau dan gajah", "Burung unta", "Sapi dan kambing"]),
+        pg("Kata \"pesisir\" artinya ....", ["Daerah tepi pantai", "Puncak gunung", "Tengah hutan", "Dasar laut"]),
+      ]),
+      B("Ki Hajar Dewantara lahir di Yogyakarta pada 2 Mei 1889. Beliau mendirikan Taman Siswa pada tahun 1922 agar rakyat biasa dapat bersekolah. Semboyannya yang terkenal adalah \"Tut Wuri Handayani\". Tanggal lahirnya kini diperingati sebagai Hari Pendidikan Nasional.", [
+        isi("Hari Pendidikan Nasional diperingati setiap tanggal ....", "2 mei|dua mei"),
+        pg("Taman Siswa didirikan pada tahun ....", ["1922", "1889", "1945", "1928"]),
+        pg("Teks tersebut termasuk teks ....", ["Biografi", "Fabel", "Puisi", "Prosedur"]),
+        pg("Tujuan Ki Hajar Dewantara mendirikan Taman Siswa adalah ....", ["Agar rakyat biasa dapat bersekolah", "Agar menjadi terkenal", "Untuk berdagang", "Untuk tempat bermain"]),
+        urut("Urutkan peristiwa sesuai waktunya!", ["Ki Hajar Dewantara lahir di Yogyakarta", "Mendirikan Taman Siswa", "Tanggal lahirnya menjadi Hari Pendidikan Nasional"]),
+        pg("Arti semboyan \"Tut Wuri Handayani\" adalah ....", ["Dari belakang memberi dorongan", "Di depan memberi contoh", "Belajar sambil bermain", "Rajin pangkal pandai"]),
+        bs("Ki Hajar Dewantara lahir di Jakarta.", false),
+      ]),
+      B("Andi dan Beni sedang mengerjakan tugas kelompok membuat kliping. Andi ingin menempel gambar hewan, sedangkan Beni ingin menempel gambar tumbuhan. Mereka sempat berdebat. Akhirnya, mereka sepakat membuat kliping tentang hewan dan tumbuhan yang hidup di hutan. Kliping mereka mendapat nilai terbaik.", [
+        pg("Masalah dalam cerita tersebut adalah ....", ["Perbedaan pendapat tentang isi kliping", "Kehilangan gunting", "Terlambat masuk kelas", "Bertengkar soal uang"]),
+        pg("Bagaimana masalah itu diselesaikan?", ["Sepakat membuat kliping hewan dan tumbuhan di hutan", "Membuat kliping sendiri-sendiri", "Tidak mengerjakan tugas", "Meminta guru mengerjakan"]),
+        pg("Amanat cerita tersebut adalah ....", ["Perbedaan pendapat dapat diselesaikan dengan musyawarah", "Jangan bekerja kelompok", "Selalu ikuti pendapatmu sendiri", "Kliping itu sulit"]),
+        bs("Kliping mereka mendapat nilai terendah.", false),
+        pg("Kata \"sepakat\" artinya ....", ["Setuju", "Menolak", "Marah", "Bingung"]),
+        pg("Tokoh dalam cerita tersebut adalah ....", ["Andi dan Beni", "Andi dan guru", "Beni dan ibunya", "Andi saja"]),
+      ]),
+    ],
+    [ /* Tahap 2 */
+      B("Ayo hemat air! Matikan keran setelah dipakai. Gunakan air bekas cucian sayur untuk menyiram tanaman. Air bersih makin langka. Mari jaga bersama!", [
+        pg("Tujuan teks tersebut adalah ....", ["Mengajak pembaca menghemat air", "Menjual keran air", "Menceritakan banjir", "Menjelaskan cara memasak sayur"]),
+        pg("Kalimat ajakan dalam teks tersebut adalah ....", ["Mari jaga bersama!", "Air bersih makin langka.", "Keran itu berwarna perak.", "Hujan turun kemarin."]),
+        bs("Teks tersebut termasuk teks persuasi (ajakan).", true),
+        pg("Cara menghemat air menurut teks adalah ....", ["Memakai air cucian sayur untuk menyiram tanaman", "Membiarkan keran menyala", "Mandi berjam-jam", "Mencuci motor setiap hari"]),
+        pg("Alasan kita harus menghemat air menurut teks adalah ....", ["Air bersih makin langka", "Air terlalu banyak", "Air tidak berguna", "Air sangat kotor"]),
+        bs("Teks mengajak pembaca membiarkan keran menyala.", false),
+        pg("Kalimat \"Matikan keran setelah dipakai.\" termasuk kalimat ....", ["Perintah", "Tanya", "Berita", "Seru kagum"]),
+      ]),
+      B("Rafi kalah dalam lomba cerdas cermat. Ia sempat kecewa, tetapi ayahnya berkata, \"Kekalahan adalah guru terbaik.\" Sejak itu, Rafi belajar lebih tekun setiap malam. Tahun berikutnya, ia berhasil menjadi juara pertama.", [
+        pg("Amanat cerita tersebut adalah ....", ["Jangan menyerah dan belajarlah dari kegagalan", "Lomba itu tidak penting", "Kalah itu memalukan", "Belajar cukup sekali saja"]),
+        pg("Makna kalimat \"Kekalahan adalah guru terbaik\" adalah ....", ["Kita bisa belajar dari kekalahan", "Guru selalu kalah", "Kekalahan harus dihindari", "Guru terbaik selalu menang"]),
+        pas("Pasangkan unsur cerita dengan isinya!", [["Tokoh utama", "Rafi"], ["Masalah", "Kalah lomba cerdas cermat"], ["Amanat", "Pantang menyerah"], ["Akhir cerita", "Menjadi juara pertama"]]),
+        pg("Watak Rafi di akhir cerita adalah ....", ["Tekun dan pantang menyerah", "Mudah putus asa", "Sombong", "Pemalas"]),
+        pg("Siapa yang menasihati Rafi?", ["Ayahnya", "Gurunya", "Ibunya", "Temannya"]),
+        urut("Urutkan peristiwa dalam cerita!", ["Rafi kalah lomba", "Ayah menasihati Rafi", "Rafi belajar lebih tekun", "Rafi menjadi juara pertama"]),
+        pg("Bagaimana perasaan Rafi saat kalah?", ["Kecewa", "Bangga", "Gembira", "Bosan"]),
+      ]),
+      B("Gunung berapi adalah gunung yang dapat mengeluarkan magma. Magma adalah batuan cair yang sangat panas dari dalam bumi. Saat magma keluar ke permukaan bumi, magma disebut lava. Letusan gunung berapi memang berbahaya, tetapi abu vulkaniknya dapat menyuburkan tanah. Karena itu, daerah di sekitar gunung berapi biasanya subur dan cocok untuk pertanian.", [
+        isi("Magma yang keluar ke permukaan bumi disebut ....", "lava"),
+        pg("Apa yang dimaksud dengan magma?", ["Batuan cair yang sangat panas dari dalam bumi", "Air panas dari laut", "Asap dari hutan", "Batu dingin di sungai"]),
+        pg("Manfaat gunung berapi menurut bacaan adalah ....", ["Abu vulkaniknya menyuburkan tanah", "Membuat udara dingin", "Menambah ikan di laut", "Mendatangkan salju"]),
+        bs("Daerah di sekitar gunung berapi biasanya tandus.", false),
+        pg("Kata \"tetapi\" pada kalimat keempat menunjukkan hubungan ....", ["Pertentangan", "Sebab", "Waktu", "Tujuan"]),
+        pg("Judul yang tepat untuk bacaan tersebut adalah ....", ["Gunung Berapi: Berbahaya tetapi Bermanfaat", "Cara Bertani di Kota", "Ikan di Laut Dalam", "Hujan di Musim Kemarau"]),
+      ]),
+    ],
+    [ /* Tahap 3 */
+      B("Hasil survei buah kesukaan siswa kelas 5:\nMangga: 12 siswa\nJeruk: 8 siswa\nApel: 6 siswa\nPisang: 4 siswa", [
+        isi("Berapa jumlah seluruh siswa yang disurvei?", "30|tiga puluh"),
+        pg("Buah yang paling sedikit disukai adalah ....", ["Pisang", "Apel", "Jeruk", "Mangga"]),
+        pg("Kesimpulan yang tepat dari data tersebut adalah ....", ["Mangga adalah buah yang paling disukai", "Semua siswa menyukai apel", "Jeruk paling sedikit disukai", "Pisang paling disukai"]),
+        isi("Berapa selisih siswa yang menyukai mangga dan jeruk?", "4|empat"),
+        pg("Buah yang menempati urutan kedua terbanyak adalah ....", ["Jeruk", "Mangga", "Apel", "Pisang"]),
+        urut("Urutkan buah dari yang paling banyak disukai!", ["Mangga", "Jeruk", "Apel", "Pisang"]),
+        pg("Data tersebut paling cocok disajikan dalam bentuk ....", ["Diagram batang", "Peta", "Puisi", "Denah"]),
+      ]),
+      B("Wayang kulit adalah seni pertunjukan tradisional dari Jawa. Wayang dibuat dari kulit kerbau yang diukir dan diwarnai. Pertunjukan wayang dimainkan oleh seorang dalang dan diiringi musik gamelan. Pada tahun 2003, UNESCO menetapkan wayang sebagai warisan budaya dunia dari Indonesia.", [
+        pg("Wayang kulit dibuat dari ....", ["Kulit kerbau", "Kayu jati", "Kertas", "Plastik"]),
+        pg("Siapa yang memainkan wayang?", ["Dalang", "Sinden", "Penari", "Penonton"]),
+        pg("Musik pengiring wayang adalah ....", ["Gamelan", "Angklung", "Sasando", "Tifa"]),
+        isi("UNESCO menetapkan wayang sebagai warisan budaya dunia pada tahun ....", "2003"),
+        bs("Wayang kulit berasal dari Sumatra.", false),
+        pg("Sikap kita terhadap wayang adalah ....", ["Ikut melestarikan dengan menonton dan mempelajarinya", "Melupakannya", "Menganggapnya kuno", "Merusaknya"]),
+        pg("Kata \"tradisional\" artinya ....", ["Turun-temurun dari nenek moyang", "Sangat modern", "Dari luar negeri", "Baru dibuat"]),
+      ]),
+      B("DIJUAL! Sepeda anak bekas, warna biru, ukuran 20 inci. Kondisi masih bagus, rem pakem, ban baru diganti. Harga Rp450.000, bisa ditawar. Hubungi Pak Hasan di Jalan Melati No. 5.", [
+        pg("Teks tersebut termasuk ....", ["Iklan", "Berita", "Puisi", "Cerpen"]),
+        pg("Apa warna sepeda yang dijual?", ["Biru", "Merah", "Hitam", "Hijau"]),
+        isi("Berapa rupiah harga sepeda tersebut? (tulis angka saja)", "450000|450.000|rp450.000|rp 450.000"),
+        pg("Maksud kata \"bisa ditawar\" adalah ....", ["Harga masih bisa dikurangi lewat tawar-menawar", "Harga tidak bisa berubah", "Sepeda dipinjamkan", "Sepeda diberikan gratis"]),
+        pg("Siapa yang harus dihubungi?", ["Pak Hasan", "Pak Melati", "Bu Hasan", "Pak Lima"]),
+        bs("Ban sepeda sudah lama tidak diganti.", false),
+      ]),
+    ],
+    [ /* Tahap 4 */
+      B("Sebagian siswa berpendapat bahwa gawai sebaiknya tidak dibawa ke sekolah. Menurut mereka, gawai dapat mengganggu konsentrasi belajar. Namun, siswa lain berpendapat gawai bermanfaat untuk mencari informasi pelajaran. Menurut saya, gawai boleh dibawa asalkan digunakan sesuai aturan dan izin guru.", [
+        pg("Topik yang dibahas dalam bacaan tersebut adalah ....", ["Boleh tidaknya membawa gawai ke sekolah", "Cara memperbaiki gawai", "Harga gawai", "Sejarah gawai"]),
+        pg("Pendapat penulis adalah ....", ["Gawai boleh dibawa asal sesuai aturan dan izin guru", "Gawai dilarang sama sekali", "Gawai wajib dibawa setiap hari", "Gawai hanya untuk bermain"]),
+        pg("Alasan siswa yang tidak setuju gawai dibawa adalah ....", ["Gawai dapat mengganggu konsentrasi belajar", "Gawai terlalu mahal", "Gawai mudah rusak", "Gawai berat dibawa"]),
+        pg("Kata \"namun\" digunakan untuk menyatakan ....", ["Pertentangan", "Sebab", "Tujuan", "Urutan waktu"]),
+        bs("Semua siswa setuju gawai dilarang.", false),
+        pg("Paragraf yang berisi pendapat beserta alasannya disebut paragraf ....", ["Argumentasi", "Narasi", "Deskripsi", "Prosedur"]),
+        pg("Kata \"gawai\" memiliki arti yang sama dengan ....", ["Gadget", "Buku", "Sepeda", "Seragam"]),
+      ]),
+      B("Ali bin Abi Thalib adalah sepupu Rasulullah saw. Sejak kecil, Ali tinggal bersama Rasulullah. Ia termasuk orang pertama yang masuk Islam dari kalangan anak-anak. Ali dikenal sebagai sahabat yang cerdas, pemberani, dan rendah hati. Kelak, Ali menjadi khalifah yang keempat.", [
+        pg("Apa hubungan Ali bin Abi Thalib dengan Rasulullah saw.?", ["Sepupu", "Paman", "Kakek", "Anak"]),
+        pg("Sifat Ali bin Abi Thalib menurut bacaan adalah ....", ["Cerdas, pemberani, dan rendah hati", "Sombong dan pemarah", "Penakut", "Pemalas"]),
+        isi("Ali bin Abi Thalib menjadi khalifah yang ke- .... (tulis angkanya)", "4|empat|keempat"),
+        bs("Ali masuk Islam ketika sudah tua.", false),
+        pg("Bacaan tersebut termasuk teks ....", ["Biografi singkat", "Fabel", "Resep", "Iklan"]),
+        pg("Teladan dari Ali bin Abi Thalib adalah ....", ["Rajin belajar, berani, dan rendah hati", "Suka pamer", "Mudah menyerah", "Malas belajar"]),
+      ]),
+      B("Jadwal Kereta Api dari Stasiun Kota Bunga\nArgo Melati: berangkat 06.15, tiba 09.45\nSenja Kenanga: berangkat 13.30, tiba 17.10\nMalam Mawar: berangkat 20.00, tiba 23.25", [
+        pg("Kereta yang berangkat paling pagi adalah ....", ["Argo Melati", "Senja Kenanga", "Malam Mawar", "Semuanya sama"]),
+        isi("Kereta Senja Kenanga berangkat pukul ....", "13.30|13:30"),
+        pg("Berapa lama perjalanan Argo Melati?", ["3 jam 30 menit", "3 jam", "4 jam", "2 jam 45 menit"]),
+        pg("Berapa lama perjalanan Malam Mawar?", ["3 jam 25 menit", "3 jam 35 menit", "2 jam 25 menit", "4 jam"]),
+        pg("Kereta yang perjalanannya paling lama adalah ....", ["Senja Kenanga", "Argo Melati", "Malam Mawar", "Semuanya sama"]),
+        bs("Kereta Malam Mawar tiba sebelum tengah malam.", true),
+        pg("Jika ingin tiba sebelum pukul 10.00, kita naik kereta ....", ["Argo Melati", "Senja Kenanga", "Malam Mawar", "Tidak ada"]),
+      ]),
+    ],
+  ];
+
+  window.SOAL_LITERASI = { benih, tunas, bunga };
+})();
+
+</script>
+<script>/* soal-relasi.js */
+/* Bank kosakata dan fakta. Setiap kelompok data berisi pasangan [X, Y] dan pola kalimat.
+   generator.js mengubah setiap pasangan menjadi soal yang berganti-ganti jenis:
+   pilihan ganda (dua arah), benar-salah, isian, pasangkan, dan susun huruf.
+     l     : tahap (1-4)
+     f     : pola soal dengan {X}, jawabannya Y      b  : pola soal dengan {Y}, jawabannya X
+     bs    : pola pernyataan benar/salah             isi: "f" atau "b" bila boleh dijadikan isian
+     pas   : judul soal pasangkan                    acak: Y adalah kata untuk soal susun huruf
+     baku  : p berisi [kata baku, salah1, salah2]
+   {x} / {y} = huruf pertama dibuat kecil. Y boleh berisi "jawaban|jawaban lain" untuk isian. */
+(function () {
+  const R = (l, o, p) => Object.assign({ l, p }, o);
+
+  const benih = {
+    bhs: [
+      R(1, { acak: true, f: "{X}. Kata yang tepat adalah ...." }, [["Hewan berkaki empat yang berbunyi \"guk-guk\"", "ANJING"], ["Hewan bertelinga panjang yang suka makan wortel", "KELINCI"], ["Hewan yang hidup di air dan bernapas dengan insang", "IKAN"], ["Hewan yang menghasilkan susu dan berbunyi \"moo\"", "SAPI"], ["Hewan kecil yang membuat madu", "LEBAH"], ["Hewan yang berbunyi \"kwek-kwek\"", "BEBEK"]]),
+      R(1, { f: "Lawan kata \"{X}\" adalah ....", b: "\"{Y}\" adalah lawan kata dari ....", bs: "Lawan kata \"{X}\" adalah \"{y}\".", isi: "f", pas: "Pasangkan kata dengan lawan katanya!" }, [["Panjang", "Pendek"], ["Gemuk", "Kurus"], ["Bersih", "Kotor"], ["Cepat", "Lambat"], ["Masuk", "Keluar"], ["Atas", "Bawah"]]),
+      R(2, { acak: true, f: "{X}. Benda itu adalah ...." }, [["Benda untuk menghapus tulisan pensil", "PENGHAPUS"], ["Benda empuk untuk alas kepala saat tidur", "BANTAL"], ["Alat untuk membersihkan lantai dari debu", "SAPU"], ["Alas kaki yang dipakai saat ke sekolah", "SEPATU"], ["Alat untuk memotong kertas", "GUNTING"], ["Tempat menyimpan pakaian", "LEMARI"]]),
+      R(2, { f: "Bunyi {x} adalah ....", b: "Bunyi \"{Y}\" berasal dari ....", bs: "Bunyi {x} adalah \"{Y}\".", pas: "Pasangkan hewan dengan bunyinya!" }, [["Kucing", "Meong"], ["Ayam jago", "Kukuruyuk"], ["Kambing", "Embek"], ["Sapi", "Moo"], ["Bebek", "Kwek-kwek"], ["Anjing", "Guk-guk"]]),
+      R(3, { f: "Persamaan kata \"{X}\" adalah ....", b: "Kata \"{Y}\" sama artinya dengan ....", bs: "Kata \"{X}\" sama artinya dengan \"{y}\".", isi: "f", pas: "Pasangkan kata yang artinya sama!" }, [["Senang", "Gembira"], ["Pandai", "Pintar"], ["Indah", "Cantik"], ["Benar", "Betul"], ["Cepat", "Lekas"], ["Lelah", "Capek"]]),
+      R(3, { f: "Alat yang dipakai {x} adalah ....", b: "{Y} dipakai oleh ....", bs: "{X} memakai {y} untuk bekerja.", pas: "Pasangkan pekerjaan dengan alatnya!" }, [["Petani", "Cangkul"], ["Nelayan", "Jala"], ["Dokter", "Stetoskop"], ["Guru", "Papan tulis"], ["Tukang kayu", "Gergaji"], ["Pelukis", "Kuas"]]),
+      R(4, { acak: true, f: "{X}. Jawabannya adalah ...." }, [["Orang yang mengajar di sekolah", "GURU"], ["Benda langit yang bersinar terang di siang hari", "MATAHARI"], ["Bulan puasa umat Islam", "RAMADAN"], ["Tempat ibadah umat Islam", "MASJID"], ["Warna langit yang cerah di siang hari", "BIRU"], ["Hari libur sekolah setiap pekan", "MINGGU"]]),
+      R(4, { f: "{X} termasuk kelompok ....", b: "Yang termasuk kelompok {y} adalah ....", bs: "{X} termasuk kelompok {y}.", pas: "Pasangkan kata dengan kelompoknya!" }, [["Mangga", "Buah"], ["Wortel", "Sayur"], ["Merah", "Warna"], ["Kucing", "Hewan"], ["Mawar", "Bunga"], ["Senin", "Hari"]]),
+    ],
+    iman: [
+      R(1, { f: "Rukun Islam yang {x} adalah ....", b: "\"{Y}\" adalah rukun Islam yang ke- ....", bs: "Rukun Islam yang {x} adalah {y}.", isi: "f", pas: "Pasangkan urutan dengan rukun Islamnya!" }, [["Pertama", "Syahadat|membaca syahadat|dua kalimat syahadat"], ["Kedua", "Salat|shalat|sholat"], ["Ketiga", "Zakat|membayar zakat"], ["Keempat", "Puasa Ramadan|puasa|puasa ramadhan"], ["Kelima", "Haji|ibadah haji|naik haji"]]),
+      R(1, { f: "Rukun Iman yang {x} adalah ....", b: "\"{Y}\" adalah rukun Iman yang ke- ....", bs: "Rukun Iman yang {x} adalah {y}.", pas: "Pasangkan urutan dengan rukun Imannya!" }, [["Pertama", "Iman kepada Allah"], ["Kedua", "Iman kepada malaikat"], ["Ketiga", "Iman kepada kitab-kitab Allah"], ["Keempat", "Iman kepada rasul-rasul Allah"], ["Kelima", "Iman kepada hari akhir"], ["Keenam", "Iman kepada qada dan qadar"]]),
+      R(2, { f: "Salat {X} dikerjakan pada waktu ....", b: "Salat yang dikerjakan pada waktu {y} adalah salat ....", bs: "Salat {X} dikerjakan pada waktu {y}.", pas: "Pasangkan salat dengan waktunya!" }, [["Subuh", "Pagi sebelum matahari terbit"], ["Zuhur", "Siang hari"], ["Asar", "Sore hari"], ["Magrib", "Saat matahari terbenam"], ["Isya", "Malam hari"]]),
+      R(2, { f: "Kitab {X} diturunkan kepada ....", b: "Kitab yang diturunkan kepada {Y} adalah ....", bs: "Kitab {X} diturunkan kepada {Y}.", pas: "Pasangkan kitab dengan rasul yang menerimanya!" }, [["Taurat", "Nabi Musa as."], ["Zabur", "Nabi Daud as."], ["Injil", "Nabi Isa as."], ["Al-Qur'an", "Nabi Muhammad saw."]]),
+      R(3, { f: "Tugas malaikat {X} adalah ....", b: "Malaikat yang bertugas {y} adalah ....", bs: "Tugas malaikat {X} adalah {y}.", isi: "b", pas: "Pasangkan malaikat dengan tugasnya!" }, [["Jibril", "Menyampaikan wahyu"], ["Mikail", "Membagi rezeki"], ["Israfil", "Meniup sangkakala"], ["Izrail", "Mencabut nyawa"], ["Rakib", "Mencatat amal baik"], ["Atid", "Mencatat amal buruk"], ["Malik", "Menjaga neraka"], ["Ridwan", "Menjaga surga"], ["Munkar dan Nakir", "Bertanya di alam kubur"]]),
+      R(4, { f: "Asmaul Husna \"{X}\" artinya ....", b: "Asmaul Husna yang artinya \"{Y}\" adalah ....", bs: "Asmaul Husna \"{X}\" artinya {Y}.", pas: "Pasangkan Asmaul Husna dengan artinya!" }, [["Ar-Rahman", "Maha Pengasih"], ["Ar-Rahim", "Maha Penyayang"], ["Al-Malik", "Maha Merajai"], ["Al-Quddus", "Maha Suci"], ["Al-'Alim", "Maha Mengetahui"], ["As-Sami'", "Maha Mendengar"], ["Al-Bashir", "Maha Melihat"], ["Al-Khaliq", "Maha Pencipta"], ["Ar-Razzaq", "Maha Pemberi Rezeki"]]),
+      R(4, { f: "{X} ....", bs: "{X} {Y}.", pas: "Pasangkan peristiwa dengan bulannya!" }, [["Puasa wajib dilaksanakan pada bulan", "Ramadan"], ["Ibadah haji dilaksanakan pada bulan", "Zulhijah"], ["Hari Raya Idulfitri jatuh pada bulan", "Syawal"], ["Tahun Baru Islam dimulai pada bulan", "Muharram"], ["Peristiwa Isra Mikraj diperingati pada bulan", "Rajab"]]),
+    ],
+    adab: [
+      R(1, { f: "Saat {x}, kita mengucapkan ....", b: "Ucapan \"{Y}\" dibaca saat ....", bs: "Saat {x}, kita mengucapkan \"{Y}\".", pas: "Pasangkan keadaan dengan ucapannya!" }, [["Akan makan", "Bismillah"], ["Selesai makan", "Alhamdulillah"], ["Bertemu teman muslim", "Assalamu'alaikum"], ["Mendengar orang bersin dan membaca hamdalah", "Yarhamukallah"], ["Berbuat salah", "Astagfirullah"], ["Melihat sesuatu yang indah", "Masya Allah"]]),
+      R(1, { f: "Saat {x}, kita mendahulukan ....", bs: "Saat {x}, kita mendahulukan {y}.", pas: "Pasangkan kegiatan dengan anggota badan yang didahulukan!" }, [["Makan", "Tangan kanan"], ["Minum", "Tangan kanan"], ["Masuk masjid", "Kaki kanan"], ["Keluar masjid", "Kaki kiri"], ["Masuk kamar mandi", "Kaki kiri"], ["Keluar kamar mandi", "Kaki kanan"], ["Membersihkan diri setelah buang air", "Tangan kiri"]]),
+      R(2, { f: "Sikap yang baik kepada {x} adalah ....", b: "\"{Y}\" adalah sikap yang baik kepada ....", bs: "Sikap yang baik kepada {x} adalah {y}.", pas: "Pasangkan orang dengan sikap baik kepadanya!" }, [["Ayah dan ibu", "Berbakti dan berkata lembut"], ["Guru", "Menghormati dan memperhatikan pelajaran"], ["Teman", "Saling menolong dan berbagi"], ["Tetangga", "Tidak mengganggu dan saling menyapa"], ["Adik", "Menyayangi dan mau mengalah"], ["Orang yang lebih tua", "Menghormati dan berkata sopan"]]),
+      R(2, { f: "Saat {x}, kita mengucapkan kata ....", b: "Kata \"{Y}\" diucapkan saat ....", bs: "Saat {x}, kita mengucapkan \"{Y}\".", isi: "f", pas: "Pasangkan keadaan dengan kata ajaibnya!" }, [["Meminta bantuan", "Tolong"], ["Diberi sesuatu", "Terima kasih"], ["Membuat teman sedih", "Maaf"], ["Lewat di depan orang", "Permisi"]]),
+      R(3, { f: "Adab di {x} adalah ....", b: "\"{Y}\" adalah adab di ....", bs: "Adab di {x} adalah {y}.", pas: "Pasangkan tempat dengan adabnya!" }, [["Masjid", "Tidak berlari dan tidak berteriak"], ["Perpustakaan", "Membaca dengan tenang"], ["Kelas", "Mendengarkan guru"], ["Jalan raya", "Menyeberang di zebra cross"], ["Kamar mandi", "Menjaga kebersihan"], ["Meja makan", "Makan sambil duduk"]]),
+      R(3, { f: "Doa \"{X}\" dibaca saat ....", b: "Doa yang dibaca saat {y} diawali dengan ....", bs: "Doa \"{X}\" dibaca saat {y}.", pas: "Pasangkan doa dengan waktunya!", swap: true }, [["Akan tidur", "Bismika Allahumma ahya wa bismika amut"], ["Bangun tidur", "Alhamdulillahil ladzi ahyana"], ["Akan belajar", "Rabbi zidni 'ilma"], ["Masuk kamar mandi", "Allahumma inni a'udzu bika minal khubutsi wal khabaits"], ["Mendoakan kedua orang tua", "Rabbighfirli wa liwalidayya"], ["Memohon kebaikan dunia dan akhirat", "Rabbana atina fid dunya hasanah"]]),
+      R(4, { f: "Contoh sikap {x} adalah ....", b: "\"{Y}\" adalah contoh sikap ....", bs: "\"{Y}\" adalah contoh sikap {x}.", pas: "Pasangkan sikap dengan contohnya!" }, [["Jujur", "Mengatakan yang sebenarnya"], ["Sabar", "Tidak marah saat diganggu"], ["Rajin", "Belajar setiap hari"], ["Pemaaf", "Memaafkan teman yang berbuat salah"], ["Dermawan", "Suka berbagi makanan"], ["Disiplin", "Datang ke sekolah tepat waktu"]]),
+      R(4, { f: "Akibat dari {x} adalah ....", b: "{Y} adalah akibat dari ....", bs: "Akibat dari {x} adalah {y}.", pas: "Pasangkan perbuatan dengan akibatnya!" }, [["Rajin belajar", "Menjadi pandai"], ["Suka berbohong", "Tidak dipercaya teman"], ["Menjaga kebersihan", "Badan sehat"], ["Malas menggosok gigi", "Gigi berlubang"], ["Suka menolong", "Disayang banyak orang"], ["Membuang sampah sembarangan", "Lingkungan kotor dan banjir"]]),
+    ],
+  };
+
+  const tunas = {
+    bhs: [
+      R(1, { f: "Persamaan kata \"{X}\" adalah ....", b: "Kata \"{Y}\" sama artinya dengan ....", bs: "Kata \"{X}\" sama artinya dengan \"{y}\".", isi: "f", pas: "Pasangkan kata yang artinya sama!" }, [["Rajin", "Tekun"], ["Sulit", "Sukar"], ["Hadiah", "Kado"], ["Bohong", "Dusta"], ["Hening", "Sunyi"], ["Teman", "Kawan"]]),
+      R(1, { f: "Lawan kata \"{X}\" adalah ....", b: "\"{Y}\" adalah lawan kata dari ....", bs: "Lawan kata \"{X}\" adalah \"{y}\".", isi: "f", pas: "Pasangkan kata dengan lawan katanya!" }, [["Kaya", "Miskin"], ["Murah", "Mahal"], ["Ramai", "Sepi"], ["Kuat", "Lemah"], ["Maju", "Mundur"], ["Lebar", "Sempit"], ["Berani", "Takut"]]),
+      R(2, { baku: true }, [["Jadwal", "Jadual", "Jadwall"], ["Praktik", "Praktek", "Prakteik"], ["Atlet", "Atlit", "Atlett"], ["Rezeki", "Rejeki", "Rezekki"], ["Silakan", "Silahkan", "Sillakan"], ["Telur", "Telor", "Tellur"], ["Napas", "Nafas", "Nappas"]]),
+      R(2, { acak: true, f: "{X}. Jawabannya adalah ...." }, [["Alat untuk menunjukkan arah mata angin", "KOMPAS"], ["Gambar permukaan bumi pada bidang datar", "PETA"], ["Bangunan tempat menyimpan benda bersejarah", "MUSEUM"], ["Lembaran yang memuat daftar hari dan tanggal", "KALENDER"], ["Kendaraan yang terbang di udara", "PESAWAT"], ["Orang yang bekerja meracik obat di apotek", "APOTEKER"]]),
+      R(3, { f: "Kata \"{X}\" termasuk ....", bs: "Kata \"{X}\" termasuk {y}.", pas: "Pasangkan kata dengan jenis katanya!" }, [["Menulis", "Kata kerja"], ["Berenang", "Kata kerja"], ["Lemari", "Kata benda"], ["Sungai", "Kata benda"], ["Rajin", "Kata sifat"], ["Harum", "Kata sifat"], ["Karena", "Kata hubung"], ["Atau", "Kata hubung"]]),
+      R(3, { f: "Kata dasar dari \"{X}\" adalah ....", bs: "Kata dasar dari \"{X}\" adalah \"{y}\".", isi: "f", pas: "Pasangkan kata berimbuhan dengan kata dasarnya!" }, [["Bermain", "Main"], ["Menulis", "Tulis"], ["Membaca", "Baca"], ["Pelari", "Lari"], ["Kebersihan", "Bersih"], ["Dimakan", "Makan"], ["Terjatuh", "Jatuh"]]),
+      R(4, { f: "Arti peribahasa \"{X}\" adalah ....", b: "Peribahasa yang artinya \"{y}\" adalah ....", bs: "Peribahasa \"{X}\" artinya {y}.", pas: "Pasangkan peribahasa dengan artinya!" }, [["Bagai pinang dibelah dua", "Sangat mirip"], ["Sedikit demi sedikit, lama-lama menjadi bukit", "Rajin menabung sedikit lama-lama menjadi banyak"], ["Berat sama dipikul, ringan sama dijinjing", "Suka dan duka ditanggung bersama"], ["Seperti katak dalam tempurung", "Pengetahuannya sempit"], ["Bersatu kita teguh, bercerai kita runtuh", "Persatuan membuat kuat"], ["Air beriak tanda tak dalam", "Orang yang banyak bicara biasanya kurang ilmunya"]]),
+      R(4, { f: "Kata tanya untuk menanyakan {x} adalah ....", b: "Kata tanya \"{Y}\" digunakan untuk menanyakan ....", bs: "Kata tanya untuk menanyakan {x} adalah \"{Y}\".", isi: "f", pas: "Pasangkan hal yang ditanyakan dengan kata tanyanya!" }, [["Tempat", "Di mana|dimana"], ["Waktu", "Kapan"], ["Orang", "Siapa"], ["Alasan", "Mengapa|kenapa"], ["Jumlah", "Berapa"], ["Cara", "Bagaimana"]]),
+    ],
+    iman: [
+      R(1, { f: "Tugas malaikat {X} adalah ....", b: "Malaikat yang bertugas {y} adalah ....", bs: "Tugas malaikat {X} adalah {y}.", isi: "b", pas: "Pasangkan malaikat dengan tugasnya!" }, [["Jibril", "Menyampaikan wahyu"], ["Mikail", "Membagi rezeki"], ["Israfil", "Meniup sangkakala"], ["Izrail", "Mencabut nyawa"], ["Rakib", "Mencatat amal baik"], ["Atid", "Mencatat amal buruk"], ["Malik", "Menjaga neraka"], ["Ridwan", "Menjaga surga"], ["Munkar dan Nakir", "Bertanya di alam kubur"]]),
+      R(1, { f: "Kitab {X} diturunkan kepada ....", b: "Kitab yang diturunkan kepada {Y} adalah ....", bs: "Kitab {X} diturunkan kepada {Y}.", pas: "Pasangkan kitab dengan rasul yang menerimanya!" }, [["Taurat", "Nabi Musa as."], ["Zabur", "Nabi Daud as."], ["Injil", "Nabi Isa as."], ["Al-Qur'an", "Nabi Muhammad saw."]]),
+      R(2, { f: "Jumlah rakaat salat {X} adalah ....", bs: "Salat {X} terdiri dari {y}.", pas: "Pasangkan salat dengan jumlah rakaatnya!" }, [["Subuh", "2 rakaat"], ["Zuhur", "4 rakaat"], ["Asar", "4 rakaat"], ["Magrib", "3 rakaat"], ["Isya", "4 rakaat"]]),
+      R(2, { f: "Asmaul Husna \"{X}\" artinya ....", b: "Asmaul Husna yang artinya \"{Y}\" adalah ....", bs: "Asmaul Husna \"{X}\" artinya {Y}.", pas: "Pasangkan Asmaul Husna dengan artinya!" }, [["Ar-Rahman", "Maha Pengasih"], ["Ar-Rahim", "Maha Penyayang"], ["Al-Malik", "Maha Merajai"], ["As-Salam", "Maha Memberi Kesejahteraan"], ["Al-Aziz", "Maha Perkasa"], ["Al-Ghaffar", "Maha Pengampun"], ["Al-Wahhab", "Maha Pemberi Karunia"], ["Al-Fattah", "Maha Pemberi Keputusan"], ["Al-Karim", "Maha Mulia"]]),
+      R(3, { f: "Mukjizat {X} adalah ....", b: "Rasul yang memiliki mukjizat {y} adalah ....", bs: "Mukjizat {X} adalah {y}.", pas: "Pasangkan rasul dengan mukjizatnya!" }, [["Nabi Nuh as.", "Membuat kapal besar saat banjir besar"], ["Nabi Ibrahim as.", "Tidak terbakar oleh api"], ["Nabi Musa as.", "Tongkat yang dapat membelah lautan"], ["Nabi Isa as.", "Menyembuhkan orang sakit atas izin Allah"], ["Nabi Sulaiman as.", "Memahami bahasa hewan"], ["Nabi Muhammad saw.", "Al-Qur'an"]]),
+      R(3, { f: "Salat {X} dikerjakan pada ....", b: "Salat sunah yang dikerjakan pada {y} adalah salat ....", bs: "Salat {X} dikerjakan pada {y}.", pas: "Pasangkan salat sunah dengan waktunya!" }, [["Duha", "Pagi hari saat matahari mulai naik"], ["Tahajud", "Malam hari setelah bangun tidur"], ["Tarawih", "Malam hari di bulan Ramadan"], ["Idulfitri", "Pagi hari tanggal 1 Syawal"], ["Iduladha", "Pagi hari tanggal 10 Zulhijah"]]),
+      R(4, { f: "Sifat wajib Allah \"{X}\" artinya ....", b: "Sifat wajib Allah yang artinya \"{Y}\" adalah ....", bs: "Sifat wajib Allah \"{X}\" artinya {y}.", pas: "Pasangkan sifat wajib Allah dengan artinya!" }, [["Wujud", "Ada"], ["Qidam", "Terdahulu"], ["Baqa'", "Kekal"], ["Mukhalafatu lil hawaditsi", "Berbeda dengan makhluk-Nya"], ["Qiyamuhu binafsihi", "Berdiri sendiri"], ["Wahdaniyah", "Esa (satu)"], ["Qudrat", "Berkuasa"], ["Iradat", "Berkehendak"], ["Ilmu", "Mengetahui"], ["Hayat", "Hidup"]]),
+      R(4, { f: "Sifat wajib rasul \"{X}\" artinya ....", b: "Sifat wajib rasul yang artinya \"{y}\" adalah ....", bs: "Sifat wajib rasul \"{X}\" artinya {y}.", isi: "b", pas: "Pasangkan sifat wajib rasul dengan artinya!" }, [["Sidiq|siddiq|shiddiq|sidik", "Jujur"], ["Amanah", "Dapat dipercaya"], ["Tablig|tabligh", "Menyampaikan wahyu"], ["Fatanah|fathanah", "Cerdas"]]),
+    ],
+    adab: [
+      R(1, { f: "Sikap {x} artinya ....", b: "Sikap yang artinya \"{y}\" disebut ....", bs: "Sikap {x} artinya {y}.", isi: "b", pas: "Pasangkan sikap terpuji dengan artinya!" }, [["Tawaduk|tawadhu|tawadu", "Rendah hati"], ["Amanah", "Dapat dipercaya"], ["Ikhlas", "Berbuat baik hanya karena Allah"], ["Sabar", "Menahan diri dari marah dan mengeluh"], ["Syukur", "Berterima kasih atas nikmat Allah"], ["Santun", "Halus dan baik tutur katanya"]]),
+      R(1, { f: "Doa \"{X}\" dibaca saat ....", b: "Doa yang dibaca saat {y} diawali dengan ....", bs: "Doa \"{X}\" dibaca saat {y}.", pas: "Pasangkan doa dengan waktunya!", swap: true }, [["Naik kendaraan", "Subhanalladzi sakhkhara lana hadza"], ["Keluar rumah", "Bismillahi tawakkaltu 'alallah"], ["Bercermin", "Allahumma kama hassanta khalqi fahassin khuluqi"], ["Turun hujan", "Allahumma shayyiban nafi'a"], ["Selesai wudu", "Asyhadu alla ilaha illallah"], ["Akan belajar", "Rabbi zidni 'ilma"]]),
+      R(2, { f: "Adab di {x} adalah ....", b: "\"{Y}\" adalah adab di ....", bs: "Adab di {x} adalah {y}.", pas: "Pasangkan tempat dengan adabnya!" }, [["Masjid", "Tidak berbicara dengan suara keras"], ["Perpustakaan", "Tenang dan mengembalikan buku tepat waktu"], ["Kelas", "Memperhatikan guru"], ["Rumah teman", "Mengucap salam dan meminta izin"], ["Jalan raya", "Mematuhi rambu lalu lintas"], ["Kendaraan umum", "Memberi tempat duduk kepada orang tua"]]),
+      R(2, { f: "Lawan dari sifat {x} adalah ....", b: "Sifat {x} adalah lawan dari sifat ....", bs: "Lawan dari sifat {x} adalah {y}.", isi: "f", pas: "Pasangkan sifat dengan lawannya!" }, [["Jujur", "Bohong|berbohong|dusta"], ["Rajin", "Malas"], ["Sabar", "Pemarah"], ["Dermawan", "Kikir|pelit"], ["Rendah hati", "Sombong"], ["Amanah", "Khianat"]]),
+      R(3, { f: "Adab kepada {x} adalah ....", b: "\"{Y}\" adalah adab kepada ....", bs: "Adab kepada {x} adalah {y}.", pas: "Pasangkan dengan adab yang tepat!" }, [["Orang tua", "Berbakti dan menaati nasihatnya"], ["Guru", "Menghormati dan mendoakannya"], ["Tetangga", "Tidak mengganggu dan saling membantu"], ["Tamu", "Menyambut dengan ramah"], ["Teman", "Saling menolong dalam kebaikan"], ["Lingkungan", "Menjaga kebersihan dan menanam pohon"]]),
+      R(3, { f: "Lengkapi pesan Rasulullah saw.: \"{X} ....\"", bs: "Rasulullah saw. bersabda, \"{X} {y}.\"", pas: "Pasangkan awal dan akhir pesan Rasulullah saw.!" }, [["Senyummu di hadapan saudaramu", "adalah sedekah"], ["Malu", "adalah sebagian dari iman"], ["Sebaik-baik manusia", "adalah yang paling bermanfaat bagi orang lain"], ["Orang yang kuat", "adalah yang mampu menahan marah"], ["Menuntut ilmu", "wajib bagi setiap muslim"]]),
+      R(4, { f: "Jika {x}, sikap yang tepat adalah ....", b: "\"{Y}\" adalah sikap yang tepat jika ....", bs: "Jika {x}, sikap yang tepat adalah {y}.", pas: "Pasangkan keadaan dengan sikap yang tepat!" }, [["Teman terjatuh", "Menolongnya"], ["Menemukan barang orang lain", "Mengembalikan kepada pemiliknya"], ["Diejek teman", "Bersabar dan memaafkan"], ["Melihat sampah di kelas", "Memungut dan membuangnya"], ["Mendapat juara", "Bersyukur dan tidak sombong"], ["Teman berbeda agama sedang beribadah", "Menghormati dan tidak mengganggu"]]),
+      R(4, { f: "Akibat dari {x} adalah ....", b: "{Y} adalah akibat dari ....", bs: "Akibat dari {x} adalah {y}.", pas: "Pasangkan perbuatan dengan akibatnya!" }, [["Suka menunda pekerjaan", "Pekerjaan menumpuk"], ["Sering begadang", "Mengantuk saat belajar"], ["Rajin menabung", "Bisa membeli barang yang diperlukan"], ["Rajin berolahraga", "Badan sehat dan kuat"], ["Bergotong royong", "Pekerjaan cepat selesai"], ["Berbohong kepada teman", "Tidak dipercaya lagi"]]),
+    ],
+  };
+
+  const bunga = {
+    bhs: [
+      R(1, { f: "Persamaan kata \"{X}\" adalah ....", b: "Kata \"{Y}\" sama artinya dengan ....", bs: "Kata \"{X}\" sama artinya dengan \"{y}\".", isi: "f", pas: "Pasangkan kata yang artinya sama!" }, [["Mahir", "Terampil"], ["Gigih", "Ulet"], ["Riang", "Gembira"], ["Sejahtera", "Makmur"], ["Bijaksana", "Arif"], ["Cermat", "Teliti"]]),
+      R(1, { f: "Lawan kata \"{X}\" adalah ....", b: "\"{Y}\" adalah lawan kata dari ....", bs: "Lawan kata \"{X}\" adalah \"{y}\".", isi: "f", pas: "Pasangkan kata dengan lawan katanya!" }, [["Mayoritas", "Minoritas"], ["Ekspor", "Impor"], ["Statis", "Dinamis"], ["Maksimum", "Minimum"], ["Positif", "Negatif"], ["Hemat", "Boros"], ["Abstrak", "Konkret"]]),
+      R(2, { baku: true }, [["Analisis", "Analisa", "Analisys"], ["Kuitansi", "Kwitansi", "Kwitanzi"], ["Objek", "Obyek", "Objekt"], ["Sistem", "Sistim", "Sisteim"], ["Ijazah", "Ijasah", "Ijajah"], ["Karier", "Karir", "Kariir"], ["Hakikat", "Hakekat", "Hakikad"], ["Efektif", "Efektip", "Efektiv"]]),
+      R(2, { f: "Arti ungkapan \"{X}\" adalah ....", b: "Ungkapan yang artinya \"{y}\" adalah ....", bs: "Ungkapan \"{X}\" artinya {y}.", pas: "Pasangkan ungkapan dengan artinya!" }, [["Kaki tangan", "Orang suruhan"], ["Buah bibir", "Bahan pembicaraan orang"], ["Tangan besi", "Kekuasaan yang keras"], ["Naik daun", "Sedang terkenal"], ["Lintah darat", "Pemeras atau rentenir"], ["Tinggi hati", "Sombong"], ["Rendah hati", "Tidak sombong"]]),
+      R(3, { f: "Kalimat \"{X}\" menggunakan majas ....", bs: "Kalimat \"{X}\" menggunakan majas {y}.", pas: "Pasangkan kalimat dengan majasnya!" }, [["Ombak menari-nari di pantai", "Personifikasi"], ["Matahari tersenyum pagi ini", "Personifikasi"], ["Tangisnya membanjiri seluruh kota", "Hiperbola"], ["Aku sudah menunggumu seribu tahun", "Hiperbola"], ["Pipinya merah bagai tomat", "Simile"], ["Larinya cepat seperti kilat", "Simile"], ["Dia bintang kelas kami", "Metafora"], ["Raja siang mulai bersinar", "Metafora"]]),
+      R(3, { f: "Bentuk pasif dari kalimat \"{X}\" adalah ....", b: "Bentuk aktif dari kalimat \"{Y}\" adalah ....", bs: "Bentuk pasif dari \"{X}\" adalah \"{Y}\"", pas: "Pasangkan kalimat aktif dengan kalimat pasifnya!" }, [["Ayah membaca koran.", "Koran dibaca oleh Ayah."], ["Adik menendang bola.", "Bola ditendang oleh Adik."], ["Guru menulis soal.", "Soal ditulis oleh guru."], ["Kakak menyiram tanaman.", "Tanaman disiram oleh Kakak."], ["Ibu menjahit baju.", "Baju dijahit oleh Ibu."], ["Petani memanen padi.", "Padi dipanen oleh petani."]]),
+      R(4, { f: "Arti peribahasa \"{X}\" adalah ....", b: "Peribahasa yang artinya \"{y}\" adalah ....", bs: "Peribahasa \"{X}\" artinya {y}.", pas: "Pasangkan peribahasa dengan artinya!" }, [["Bagai kacang lupa kulitnya", "Orang yang lupa asal-usulnya"], ["Tong kosong nyaring bunyinya", "Orang yang kurang ilmu biasanya banyak bicara"], ["Bagai telur di ujung tanduk", "Keadaan yang sangat berbahaya"], ["Ada gula ada semut", "Tempat yang menyenangkan didatangi banyak orang"], ["Nasi sudah menjadi bubur", "Hal yang sudah terjadi tidak bisa diubah"], ["Besar pasak daripada tiang", "Pengeluaran lebih besar daripada penghasilan"]]),
+      R(4, { acak: true, f: "{X}. Istilahnya adalah ...." }, [["Teks yang berisi ajakan kepada pembaca", "PERSUASI"], ["Cerita tentang riwayat hidup seseorang", "BIOGRAFI"], ["Kata yang memiliki arti sama", "SINONIM"], ["Kata yang memiliki arti berlawanan", "ANTONIM"], ["Puisi lama empat baris bersajak a-b-a-b", "PANTUN"], ["Cerita yang tokohnya hewan", "FABEL"]]),
+    ],
+    iman: [
+      R(1, { f: "{X} artinya ....", b: "Hari akhir yang disebut \"{y}\" adalah ....", bs: "{X} artinya {y}.", pas: "Pasangkan nama hari akhir dengan artinya!" }, [["Yaumul Qiyamah", "Hari kiamat"], ["Yaumul Ba'ats", "Hari kebangkitan"], ["Yaumul Hisab", "Hari perhitungan amal"], ["Yaumul Mizan", "Hari penimbangan amal"], ["Yaumul Jaza'", "Hari pembalasan"], ["Yaumul Mahsyar", "Hari dikumpulkannya manusia"]]),
+      R(1, { f: "Gelar {X} adalah ....", b: "Rasul yang bergelar {Y} adalah ....", bs: "Gelar {X} adalah {Y}.", pas: "Pasangkan rasul dengan gelarnya!" }, [["Nabi Ibrahim as.", "Khalilullah (kekasih Allah)"], ["Nabi Musa as.", "Kalimullah (yang diajak bicara langsung oleh Allah)"], ["Nabi Isa as.", "Ruhullah"], ["Nabi Adam as.", "Abul Basyar (bapak manusia)"], ["Nabi Muhammad saw.", "Khatamun Nabiyyin (penutup para nabi)"]]),
+      R(2, { f: "Dalam zakat, istilah \"{X}\" artinya ....", b: "Istilah zakat untuk \"{y}\" adalah ....", bs: "Dalam zakat, istilah \"{X}\" artinya {y}.", isi: "b", pas: "Pasangkan istilah zakat dengan artinya!" }, [["Muzaki", "Orang yang membayar zakat"], ["Mustahik", "Orang yang berhak menerima zakat"], ["Amil", "Petugas pengumpul dan pembagi zakat"], ["Nisab", "Batas minimal harta yang wajib dizakati"], ["Haul", "Masa kepemilikan harta selama satu tahun"]]),
+      R(2, { f: "Dalam ibadah haji, \"{X}\" artinya ....", b: "Kegiatan haji berupa \"{y}\" disebut ....", bs: "Dalam ibadah haji, \"{X}\" artinya {y}.", isi: "b", pas: "Pasangkan istilah haji dengan artinya!" }, [["Ihram|ihrom", "Niat memulai haji dengan pakaian khusus"], ["Wukuf", "Berdiam diri di Padang Arafah"], ["Tawaf|thawaf", "Mengelilingi Ka'bah tujuh kali"], ["Sa'i|sai", "Berjalan antara Bukit Safa dan Marwah tujuh kali"], ["Tahalul|tahallul", "Mencukur atau memotong rambut"], ["Miqat", "Batas waktu dan tempat memulai ihram"]]),
+      R(3, { f: "Sifat mustahil rasul \"{X}\" artinya ....", b: "Sifat mustahil rasul yang artinya \"{y}\" adalah ....", bs: "Sifat mustahil rasul \"{X}\" artinya {y}.", pas: "Pasangkan sifat mustahil rasul dengan artinya!" }, [["Kizib", "Bohong"], ["Khianat", "Tidak dapat dipercaya"], ["Kitman", "Menyembunyikan wahyu"], ["Baladah", "Bodoh"]]),
+      R(3, { f: "Asmaul Husna \"{X}\" artinya ....", b: "Asmaul Husna yang artinya \"{Y}\" adalah ....", bs: "Asmaul Husna \"{X}\" artinya {Y}.", pas: "Pasangkan Asmaul Husna dengan artinya!" }, [["Al-Hakim", "Maha Bijaksana"], ["Al-'Adl", "Maha Adil"], ["Al-Ghafur", "Maha Pengampun"], ["Al-Mu'min", "Maha Memberi Keamanan"], ["Al-Hafiz", "Maha Memelihara"], ["Al-Latif", "Maha Lembut"], ["As-Sabur", "Maha Sabar"], ["Al-Wahhab", "Maha Pemberi Karunia"]]),
+      R(4, { f: "Tanggal {X} diperingati sebagai ....", b: "{Y} diperingati setiap tanggal ....", bs: "Tanggal {X} diperingati sebagai {Y}.", pas: "Pasangkan tanggal dengan hari besar Islamnya!" }, [["1 Muharram", "Tahun Baru Islam"], ["12 Rabiulawal", "Maulid Nabi Muhammad saw."], ["27 Rajab", "Isra Mikraj"], ["17 Ramadan", "Nuzulul Qur'an"], ["1 Syawal", "Hari Raya Idulfitri"], ["10 Zulhijah", "Hari Raya Iduladha"]]),
+      R(4, { f: "Sifat mustahil Allah \"{X}\" artinya ....", b: "Sifat mustahil Allah yang artinya \"{y}\" adalah ....", bs: "Sifat mustahil Allah \"{X}\" artinya {y}.", pas: "Pasangkan sifat mustahil Allah dengan artinya!" }, [["'Adam", "Tidak ada"], ["Huduts", "Baru (ada permulaannya)"], ["Fana'", "Rusak atau binasa"], ["Mumatsalatu lil hawaditsi", "Sama dengan makhluk"], ["Ta'addud", "Lebih dari satu"], ["'Ajzun", "Lemah"], ["Jahlun", "Bodoh"], ["Mautun", "Mati"]]),
+    ],
+    adab: [
+      R(1, { f: "Akhlak terpuji \"{X}\" artinya ....", b: "Akhlak terpuji yang artinya \"{y}\" disebut ....", bs: "Akhlak terpuji \"{X}\" artinya {y}.", isi: "b", pas: "Pasangkan akhlak terpuji dengan artinya!" }, [["Qanaah|qana'ah|kanaah", "Merasa cukup dengan pemberian Allah"], ["Tawakal|tawakkal", "Berserah diri kepada Allah setelah berusaha"], ["Istikamah|istiqamah", "Teguh dalam kebaikan"], ["Husnuzan|husnudzon|husnuzon", "Berbaik sangka"], ["Ta'awun|taawun", "Tolong-menolong"], ["Tasamuh", "Toleransi"]]),
+      R(1, { f: "Akhlak tercela \"{X}\" artinya ....", b: "Akhlak tercela yang artinya \"{y}\" disebut ....", bs: "Akhlak tercela \"{X}\" artinya {y}.", isi: "b", pas: "Pasangkan akhlak tercela dengan artinya!" }, [["Hasad", "Iri dan dengki"], ["Riya|riya'|ria", "Beramal agar dipuji orang"], ["Takabur|takabbur", "Sombong"], ["Namimah", "Mengadu domba"], ["Ghibah", "Membicarakan keburukan orang lain"], ["Su'uzan|suudzon|suuzan", "Berburuk sangka"]]),
+      R(2, { f: "Lawan dari akhlak {x} adalah ....", b: "{Y} adalah lawan dari akhlak ....", bs: "Lawan dari akhlak {x} adalah {y}.", pas: "Pasangkan akhlak dengan lawannya!" }, [["Tawaduk", "Takabur"], ["Husnuzan", "Su'uzan"], ["Dermawan", "Kikir"], ["Jujur", "Dusta"], ["Amanah", "Khianat"], ["Qanaah", "Tamak"]]),
+      R(2, { f: "Saat {x}, sikap yang tepat adalah ....", b: "\"{Y}\" adalah sikap yang tepat saat ....", bs: "Saat {x}, sikap yang tepat adalah {y}.", pas: "Pasangkan keadaan di dunia digital dengan sikap yang tepat!" }, [["Menerima berita yang belum jelas", "Tabayun dulu sebelum menyebarkan"], ["Ingin mengunggah foto teman", "Meminta izin terlebih dahulu"], ["Membaca komentar kasar", "Tidak membalas dengan kasar"], ["Bermain gawai", "Membatasi waktu dan tidak lupa ibadah"], ["Membuat kata sandi", "Merahasiakannya dari orang lain"], ["Mendapat pesan dari orang tak dikenal", "Memberi tahu orang tua"]]),
+      R(3, { f: "Istilah \"{X}\" artinya ....", b: "Istilah untuk \"{y}\" adalah ....", bs: "Istilah \"{X}\" artinya {y}.", isi: "b", pas: "Pasangkan istilah dengan artinya!" }, [["Birrul walidain", "Berbakti kepada orang tua"], ["Silaturahmi|silaturahim", "Menyambung tali persaudaraan"], ["Musyawarah", "Berunding untuk mencapai mufakat"], ["Ukhuwah", "Persaudaraan"], ["Itsar", "Mendahulukan kepentingan orang lain"]]),
+      R(3, { f: "{X} dikenal sebagai ....", b: "Tokoh yang dikenal sebagai \"{y}\" adalah ....", bs: "{X} dikenal sebagai {y}.", pas: "Pasangkan tokoh dengan keteladanannya!" }, [["Abu Bakar as-Siddiq", "Sahabat yang membenarkan peristiwa Isra Mikraj"], ["Umar bin Khattab", "Khalifah yang tegas dan adil"], ["Usman bin Affan", "Sahabat yang dermawan dan pemalu"], ["Ali bin Abi Thalib", "Sahabat yang cerdas dan pemberani"], ["Bilal bin Rabah", "Muazin Rasulullah yang sabar saat disiksa"], ["Khadijah binti Khuwailid", "Istri Rasulullah yang dermawan"]]),
+      R(4, { f: "Arti hadis \"{X}\" adalah ....", b: "Hadis yang artinya \"{y}\" adalah ....", bs: "Hadis \"{X}\" artinya {y}.", pas: "Pasangkan hadis dengan artinya!" }, [["Innamal a'malu binniyat", "Setiap amal tergantung niatnya"], ["La taghdab", "Jangan marah"], ["Khairunnas anfa'uhum linnas", "Sebaik-baik manusia adalah yang paling bermanfaat bagi orang lain"], ["Ad-dinu an-nasihah", "Agama adalah nasihat"], ["Tabassumuka fi wajhi akhika shadaqah", "Senyummu kepada saudaramu adalah sedekah"]]),
+      R(4, { f: "Jika {x}, sikap terbaik adalah ....", b: "\"{Y}\" adalah sikap terbaik jika ....", bs: "Jika {x}, sikap terbaik adalah {y}.", pas: "Pasangkan keadaan dengan sikap terbaik!" }, [["Teman meminta contekan saat ujian", "Menolak dengan sopan"], ["Dititipi uang kas kelas", "Menjaga dan mencatatnya dengan jujur"], ["Kalah dalam lomba", "Menerima dengan lapang dada dan terus berlatih"], ["Melihat perundungan di sekolah", "Melapor kepada guru dan membela korban"], ["Orang tua sedang lelah", "Membantu pekerjaan rumah tanpa disuruh"], ["Diberi hadiah yang kurang disukai", "Tetap berterima kasih"]]),
+    ],
+  };
+
+  window.SOAL_RELASI = { benih, tunas, bunga };
+})();
+
+</script>
+<script>
+{
+const BANK = window.BANK;
+const KEL = {
+  benih: { nama: "Benih", kelas: "Kelas 1–2", st: 1 },
+  tunas: { nama: "Tunas", kelas: "Kelas 3–4", st: 2 },
+  bunga: { nama: "Bunga", kelas: "Kelas 5–6", st: 4 }
+};
+const CORE = [
+  { id: "lit", nama: "Literasi", sub: "Memahami bacaan", warna: "#2f7fd1" },
+  { id: "num", nama: "Numerasi", sub: "Operasi hitung", warna: "#ff6f59" },
+  { id: "bhs", nama: "Bahasa", sub: "Tebak kosakata", warna: "#8a5cd6" },
+  { id: "iman", nama: "Rukun Iman & Islam", sub: "Akidah dan ibadah", warna: "#2f9e5b" },
+  { id: "adab", nama: "Adab", sub: "Akhlak sehari-hari", warna: "#f29a1f" }
+];
+const SWATCH = ["#2f7fd1", "#ff6f59", "#8a5cd6", "#2f9e5b", "#f29a1f", "#e0559a", "#14a3a3", "#7a8a2a"];
+const TAHAP = ["", "Mudah", "Sedang", "Menantang", "Jagoan", "Ekstra"];
+const TIPE = { pg: "Pilihan ganda", bs: "Benar atau salah", isi: "Isian singkat", urut: "Susun urutan", pas: "Pasangkan", acak: "Susun huruf" };
+const PUJI = ["Hebat!", "Keren!", "Mantap!", "MasyaAllah, pintar!", "Luar biasa!", "Jempol!"];
+const ICON = {
+  lit: '<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linejoin="round"><path d="M3 5c3-1 6-1 9 1v14c-3-2-6-2-9-1zM21 5c-3-1-6-1-9 1v14c3-2 6-2 9-1z"/></svg>',
+  num: '<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round"><path d="M6 3v6M3 6h6M15 6h6M4 15l4 4M8 15l-4 4M15 15h6M15 19h6"/></svg>',
+  bhs: '<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linejoin="round"><path d="M4 4h16v12H10l-5 4v-4H4z"/><path d="M8 13l2-6 2 6M8.6 11h2.8M14 9h3"/></svg>',
+  iman: '<svg viewBox="0 0 24 24" fill="#fff"><path d="M14 3a9 9 0 1 0 7 14.5A7.5 7.5 0 1 1 14 3z"/><path d="M18 6l.9 2 2.1.2-1.6 1.4.5 2.1L18 10.6l-1.9 1.1.5-2.1L15 8.2l2.1-.2z"/></svg>',
+  adab: '<svg viewBox="0 0 24 24" fill="#fff"><path d="M12 21s-8-5-8-11a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 10c0 6-8 11-8 11z"/></svg>',
+  x: '<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round"><path d="M12 3l2.6 5.6L21 9.3l-4.6 4.3 1.2 6.2L12 16.8l-5.6 3 1.2-6.2L3 9.3l6.4-.7z"/></svg>'
+};
+
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const shuffle = BANK.shuf;
+const shuffleNew = a => { if (a.length < 2) return a.slice(); let s, n = 0; do { s = shuffle(a); n++; } while (s.every((v, i) => v === a[i]) && n < 20); return s; };
+const pad = n => String(n).padStart(2, "0");
+const ymd = d => d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate());
+const today = () => ymd(new Date());
+const yesterday = () => { const d = new Date(); d.setDate(d.getDate() - 1); return ymd(d); };
+const norm = s => String(s ?? "").toLowerCase().replace(/[−]/g, "-").replace(/[‘’`]/g, "'").replace(/\s+/g, " ").replace(/[.!]+$/, "").trim();
+const val = id => (document.getElementById(id)?.value || "").trim();
+const KODE_HURUF = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+const kodeBaru = () => Array.from({ length: 6 }, () => KODE_HURUF[Math.floor(Math.random() * KODE_HURUF.length)]).join("");
+
+/* ---------- penyimpanan di perangkat: beberapa anak bisa memakai satu perangkat ---------- */
+const KEY = "kebunKuis.v2";
+let ST = { aktif: "", pemain: {}, antrian: [], suara: true };
+try { const raw = localStorage.getItem(KEY); if (raw) ST = Object.assign(ST, JSON.parse(raw)); } catch (e) {}
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(ST)); } catch (e) {} };
+let S = ST.pemain[ST.aktif] || null;
+const pemainBaru = (nama, kel, kode) => ({ kode: kode || kodeBaru(), nama, kel, prog: {}, daily: {}, poin: 0 });
+
+/* ---------- penghubung data: Apps Script (Google Sheets) atau pratinjau lokal ---------- */
+const GAS = !!(window.google && google.script && google.script.run);
+const call = (fn, ...a) => new Promise((res, rej) => google.script.run.withSuccessHandler(res).withFailureHandler(rej)[fn](...a));
+const DEMO_KEY = "kebunKuis.demo";
+const demoDb = () => { try { return Object.assign({ soal: [], materi: [], siswa: {}, hasil: [] }, JSON.parse(localStorage.getItem(DEMO_KEY) || "{}")); } catch (e) { return { soal: [], materi: [], siswa: {}, hasil: [] }; } };
+const demoSave = d => { try { localStorage.setItem(DEMO_KEY, JSON.stringify(d)); } catch (e) {} };
+const demoCek = pin => { if (String(pin) !== "1234") throw new Error("PIN salah"); };
+const senin = () => { const d = new Date(); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return d.getTime(); };
+const jam = t => { const d = new Date(t); return pad(d.getDate()) + "/" + pad(d.getMonth() + 1) + " " + pad(d.getHours()) + ":" + pad(d.getMinutes()); };
+const API = GAS ? {
+  bank: () => call("ambilBank"),
+  kirim: p => call("kirimHasil", p),
+  papan: (kel, per, kode) => call("papanJuara", kel, per, kode),
+  pulihkan: kode => call("pulihkan", kode),
+  masuk: pin => call("guruMasuk", pin),
+  pantau: (pin, kel) => call("guruPantau", pin, kel),
+  simpanSoal: (pin, s) => call("guruSimpanSoal", pin, s),
+  hapusSoal: (pin, id) => call("guruHapusSoal", pin, id),
+  simpanMateri: (pin, m) => call("guruSimpanMateri", pin, m),
+  hapusMateri: (pin, id) => call("guruHapusMateri", pin, id)
+} : {
+  bank: async () => { const d = demoDb(); return { soal: d.soal, materi: d.materi }; },
+  kirim: async p => { const d = demoDb(); d.hasil.push(Object.assign({ waktu: Date.now() }, p, { ringkas: undefined, data: undefined })); d.siswa[p.kode] = Object.assign({}, p.ringkas, { kode: p.kode, nama: p.nama, kel: p.kel, terakhir: Date.now(), data: p.data }); d.hasil = d.hasil.slice(-400); demoSave(d); return { ok: true }; },
+  papan: async (kel, per, kode) => {
+    const d = demoDb(), s0 = senin();
+    let rows = Object.values(d.siswa).filter(s => s.kel === kel).map(s => ({ kode: s.kode, nama: s.nama, poin: s.poin || 0, bintang: s.bintang || 0, tahap: s.tahap || 0 }));
+    if (per === "minggu") rows.forEach(r => { r.poin = d.hasil.filter(h => h.kode === r.kode && h.waktu >= s0).reduce((a, h) => a + (h.poin || 0), 0); });
+    rows = rows.filter(r => r.poin > 0).sort((a, b) => b.poin - a.poin);
+    return { rows: rows.slice(0, 30).map((r, i) => ({ rank: i + 1, nama: r.nama, poin: r.poin, bintang: r.bintang, tahap: r.tahap, me: r.kode === kode })), me: null };
+  },
+  pulihkan: async kode => { const s = demoDb().siswa[String(kode).toUpperCase()]; return s ? { kode: s.kode, nama: s.nama, kel: s.kel, data: s.data } : null; },
+  masuk: async pin => { demoCek(pin); return { ok: true, url: "" }; },
+  pantau: async (pin, kel) => {
+    demoCek(pin); const d = demoDb(), t = today();
+    const siswa = Object.values(d.siswa).filter(s => kel === "semua" || s.kel === kel).sort((a, b) => (b.terakhir || 0) - (a.terakhir || 0)).map(s => ({ nama: s.nama, kode: s.kode, kel: s.kel, terakhir: jam(s.terakhir), aktifHariIni: ymd(new Date(s.terakhir)) === t, harianHariIni: s.harianTerakhir === t, poin: s.poin, bintang: s.bintang, tahap: s.tahap, streak: s.streak, per: s.per || {} }));
+    const terbaru = d.hasil.filter(h => kel === "semua" || h.kel === kel).slice(-30).reverse().map(h => ({ waktu: jam(h.waktu), nama: h.nama, kel: h.kel, jenis: h.jenis, materi: h.materi, tahap: h.tahap, benar: h.benar, n: h.n, poin: h.poin }));
+    return { siswa, terbaru, url: "" };
+  },
+  simpanSoal: async (pin, s) => { demoCek(pin); const d = demoDb(); s = Object.assign({}, s, { id: "s" + Date.now().toString(36) + Math.random().toString(36).slice(2, 5) }); d.soal.push(s); demoSave(d); return { ok: true, id: s.id }; },
+  hapusSoal: async (pin, id) => { demoCek(pin); const d = demoDb(); d.soal = d.soal.filter(x => x.id !== id); demoSave(d); return { ok: true }; },
+  simpanMateri: async (pin, m) => { demoCek(pin); const d = demoDb(); m = Object.assign({}, m, { id: "m" + Date.now().toString(36) }); d.materi.push(m); demoSave(d); return { ok: true, id: m.id }; },
+  hapusMateri: async (pin, id) => { demoCek(pin); const d = demoDb(); d.materi = d.materi.filter(x => x.id !== id); demoSave(d); return { ok: true }; }
+};
+
+/* ---------- soal dan materi ---------- */
+let CM = [], CS = [];
+const materiList = () => CORE.concat(CM.map(m => ({ id: m.id, nama: m.nama, sub: m.sub || "Materi tambahan", warna: SWATCH.includes(m.warna) ? m.warna : "#14a3a3", custom: true })));
+const materiById = id => materiList().find(m => m.id === id) || { id, nama: "Materi", sub: "", warna: "#14a3a3" };
+const isCore = id => CORE.some(m => m.id === id);
+const customOf = (kel, mid) => CS.filter(s => s.materi === mid && (s.kel === kel || s.kel === "semua"));
+function tahapList(kel, mid) {
+  const ts = customOf(kel, mid).map(s => +s.tahap || 5);
+  if (isCore(mid)) return [1, 2, 3, 4].concat(ts.some(t => t >= 5) ? [5] : []);
+  return [...new Set(ts)].sort((a, b) => a - b);
+}
+function sesi(kel, mid, t) {
+  const cust = shuffle(customOf(kel, mid).filter(s => (+s.tahap || 5) === t)).slice(0, BANK.PER_TAHAP);
+  const base = isCore(mid) && t <= 4 ? BANK.tahap(kel, mid, t) : [];
+  const take = base.slice(0, Math.max(0, BANK.PER_TAHAP - cust.length));
+  return (mid === "lit" ? take.concat(cust) : shuffle(take.concat(cust))).map(q => ({ q, mid }));
+}
+const prog = (kel, mid) => { const p = (S.prog[kel] = S.prog[kel] || {}); return (p[mid] = p[mid] || { b: {}, n: {} }); };
+const best = (kel, mid, t) => prog(kel, mid).b[t] || 0;
+const starsFor = (b, n) => !b || !n ? 0 : b / n >= 0.9 ? 3 : b / n >= 0.6 ? 2 : 1;
+const starHTML = n => "★".repeat(n) + `<i>${"★".repeat(3 - n)}</i>`;
+function unlocked(kel, mid, t) {
+  const L = tahapList(kel, mid), i = L.indexOf(t); if (i <= 0) return true;
+  const pt = L[i - 1], p = prog(kel, mid); return (p.b[pt] || 0) >= Math.ceil((p.n[pt] || BANK.PER_TAHAP) * 0.6);
+}
+const doneStages = (kel, mid) => tahapList(kel, mid).filter(t => best(kel, mid, t) > 0).length;
+const totalStars = kel => materiList().reduce((a, m) => a + tahapList(kel, m.id).reduce((x, t) => x + starsFor(best(kel, m.id, t), prog(kel, m.id).n[t]), 0), 0);
+const totalDone = kel => materiList().reduce((a, m) => a + doneStages(kel, m.id), 0);
+
+/* ---------- gambar tanaman ---------- */
+function plant(x, base, stage, c, s = 1) {
+  const h = [0, 26, 52, 78, 96][Math.min(stage, 4)] * s;
+  if (stage <= 0) return `<path d="M${x - 16 * s} ${base}q${16 * s} ${-14 * s} ${32 * s} 0z" fill="#a0693f"/><ellipse cx="${x}" cy="${base - 9 * s}" rx="${7 * s}" ry="${9 * s}" fill="#f2c27b" stroke="#8a5a3b" stroke-width="${2 * s}"/><path d="M${x} ${base - 17 * s}q${2 * s} ${-9 * s} ${10 * s} ${-11 * s}" stroke="#4caf6a" stroke-width="${3.5 * s}" fill="none" stroke-linecap="round"/>`;
+  let g = `<path d="M${x} ${base}V${base - h}" stroke="#2f8a4f" stroke-width="${5 * s}" stroke-linecap="round"/>`;
+  const leaf = (y, d) => `<path d="M${x} ${y}c${d * 6 * s} ${-14 * s} ${d * 22 * s} ${-14 * s} ${d * 26 * s} ${-6 * s}c${-d * 6 * s} ${10 * s} ${-d * 18 * s} ${12 * s} ${-d * 26 * s} ${6 * s}z" fill="${d > 0 ? "#3fb267" : "#2f9e5b"}"/>`;
+  g += leaf(base - h * 0.35, 1) + leaf(base - h * 0.55, -1);
+  if (stage >= 3) g += leaf(base - h * 0.75, 1);
+  if (stage === 3) g += `<ellipse cx="${x}" cy="${base - h - 6 * s}" rx="${8 * s}" ry="${11 * s}" fill="${c}"/><path d="M${x - 8 * s} ${base - h}q${8 * s} ${6 * s} ${16 * s} 0" fill="#2f8a4f"/>`;
+  if (stage >= 4) {
+    const cy = base - h - 10 * s;
+    for (let i = 0; i < 6; i++) { const a = i * Math.PI / 3; g += `<circle cx="${(x + Math.cos(a) * 13 * s).toFixed(1)}" cy="${(cy + Math.sin(a) * 13 * s).toFixed(1)}" r="${10 * s}" fill="${c}"/>`; }
+    g += `<circle cx="${x}" cy="${cy}" r="${9 * s}" fill="#ffc83d" stroke="#e8a400" stroke-width="${2 * s}"/>`;
+  }
+  return g;
+}
+function garden(items, H = 250) {
+  const W = 640, base = H - 46, n = items.length;
+  let p = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Kebun materi"><defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--sky1)"/><stop offset="1" style="stop-color:var(--sky2)"/></linearGradient></defs>
+  <rect width="${W}" height="${H}" fill="url(#sky)"/><circle cx="${W - 70}" cy="56" r="34" fill="#ffc83d"/><circle cx="${W - 70}" cy="56" r="46" fill="#ffc83d" opacity=".25"/>
+  <g fill="#fff" opacity=".85"><ellipse cx="110" cy="50" rx="40" ry="14"/><ellipse cx="140" cy="42" rx="26" ry="14"/><ellipse cx="330" cy="34" rx="30" ry="10"/></g>
+  <path d="M0 ${base - 30}Q160 ${base - 90} 320 ${base - 34}T${W} ${base - 50}V${H}H0z" fill="#9ad38a" opacity=".7"/>
+  <path d="M0 ${base - 6}Q200 ${base - 40} 420 ${base - 10}T${W} ${base - 14}V${H}H0z" fill="#6cbf6a"/>
+  <rect y="${base}" width="${W}" height="${H - base}" style="fill:var(--soil)"/><rect y="${base}" width="${W}" height="6" fill="#000" opacity=".12"/>`;
+  items.forEach((it, i) => { const x = Math.round((i + 0.5) * W / n); p += `<ellipse cx="${x}" cy="${base + 6}" rx="34" ry="7" fill="#000" opacity=".18"/><g class="grow" style="animation-delay:${i * 90}ms">${plant(x, base + 4, it.stage, it.c)}</g>`; });
+  for (let i = 0; i < 26; i++) p += `<circle cx="${(i * 53 + 17) % W}" cy="${base + 16 + (i * 7) % 24}" r="2" fill="#000" opacity=".15"/>`;
+  return p + "</svg>";
+}
+
+/* ---------- suara ---------- */
+let AC = null;
+function beep(ok) {
+  if (!ST.suara) return;
+  try {
+    AC = AC || new (window.AudioContext || window.webkitAudioContext)();
+    (ok ? [523, 659, 784] : [330, 262]).forEach((f, i) => { const o = AC.createOscillator(), g = AC.createGain(); o.type = ok ? "triangle" : "sine"; o.frequency.value = f; o.connect(g); g.connect(AC.destination); const t = AC.currentTime + i * 0.11; g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.2, t + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.22); o.start(t); o.stop(t + 0.25); });
+  } catch (e) {}
+}
+function speak(t) { try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(t); u.lang = "id-ID"; u.rate = 0.9; speechSynthesis.speak(u); } catch (e) {} }
+
+/* ---------- tampilan ---------- */
+const app = document.getElementById("app");
+let VIEW = "home", P = null, LB = { per: "minggu", data: null, err: "" };
+let G = { pin: "", tab: "pantau", filter: "semua", tipe: "pg", confirm: null, msg: "", msgOk: false, pantau: null, pkel: "semua", url: "" };
+try { G.pin = sessionStorage.getItem("kebunKuis.pin") || ""; } catch (e) {}
+
+function streakOf() { const d = S && S.daily[S.kel] || {}; return d.last === today() || d.last === yesterday() ? (d.streak || 0) : 0; }
+function header() {
+  const h = document.getElementById("hdr");
+  if (!S) { h.innerHTML = ""; return; }
+  h.innerHTML = `<span class="chip" title="Hari berturut-turut">Beruntun ${streakOf()} hari</span> <span class="chip">${S.poin || 0} poin</span> <button class="chip" data-act="ganti" aria-label="Ganti pemain">${esc(S.nama)} · ${esc(KEL[S.kel].nama)}</button> <button class="chip" data-act="suara">${ST.suara ? "Suara nyala" : "Suara mati"}</button>`;
+}
+function render() {
+  header();
+  document.getElementById("fl").textContent = GAS ? "Kebun Kuis Harian" : "Kebun Kuis Harian · mode pratinjau: data tersimpan di perangkat ini saja";
+  if (VIEW === "guru") return renderGuru();
+  if (VIEW === "juara" && S) return renderJuara();
+  if (!S || VIEW === "pick") return renderPick();
+  renderDash();
+}
+
+function renderPick() {
+  VIEW = "pick";
+  const others = Object.values(ST.pemain);
+  app.innerHTML = `<h1 style="margin-top:8px">Ayo tanam ilmu setiap hari!</h1>
+  <p style="color:var(--mute);font-weight:700;margin:8px 0 0">Jawab soal seru, kumpulkan bintang dan poin, lalu lihat kebunmu tumbuh berbunga.</p>
+  ${others.length ? `<h3 style="margin-top:18px">Lanjutkan sebagai</h3><div class="players">${others.map(p => `<button class="chip" data-act="pilihPemain" data-k="${esc(p.kode)}">${esc(p.nama)} · ${esc(KEL[p.kel]?.nama || "")}</button>`).join("")}</div><h3 style="margin-top:18px">Atau pemain baru</h3>` : ""}
+  <label class="field">Siapa namamu?<input id="nama" maxlength="24" autocomplete="off" placeholder="Tulis nama lengkapmu"></label>
+  <h3>Pilih kelompokmu</h3>
+  <div class="pick">${Object.entries(KEL).map(([k, v]) => `<button data-act="kel" data-k="${k}"><svg viewBox="0 0 120 130">${plant(60, 112, v.st, "#ff6f59", 1)}<ellipse cx="60" cy="116" rx="40" ry="8" fill="#8a5a3b"/></svg><span><b>${v.nama}</b><br>${v.kelas}</span></button>`).join("")}</div>
+  <div class="msg err" id="pickMsg" role="status"></div>
+  <details class="card" style="margin-top:10px"><summary style="font-weight:800;cursor:pointer">Sudah pernah main di HP lain? Pakai kode pemain</summary>
+    <form class="inline" data-act="pulihForm" style="margin-top:10px"><input id="kode" maxlength="6" placeholder="Contoh: K7Q4MA" style="text-transform:uppercase" aria-label="Kode pemain"><button class="btn">Lanjutkan</button></form>
+    <p class="note">Kode pemain ada di halaman kebun, di bawah namamu.</p></details>`;
+}
+
+function renderDash() {
+  VIEW = "home";
+  const kel = S.kel, ms = materiList().filter(m => tahapList(kel, m.id).length);
+  const d = S.daily[kel] || {}, doneToday = d.last === today();
+  app.innerHTML = `<div class="garden">${garden(ms.map(m => ({ stage: Math.min(4, doneStages(kel, m.id)), c: m.warna })))}
+    <div class="glabels" style="grid-template-columns:repeat(${ms.length},minmax(0,1fr))">${ms.map(m => `<span>${esc(m.nama)}</span>`).join("")}</div></div>
+  <div class="hello"><div><h2>Halo, ${esc(S.nama)}!</h2><p>Kamu punya ${totalStars(kel)} bintang dan ${S.poin || 0} poin. Kode pemainmu: <b>${esc(S.kode)}</b></p></div></div>
+  <div class="duo">
+    <div class="daily"><svg width="70" height="70" viewBox="0 0 70 70"><circle cx="35" cy="35" r="20" fill="#fff6d6"/><g stroke="#fff6d6" stroke-width="5" stroke-linecap="round">${[0, 1, 2, 3, 4, 5, 6, 7].map(i => { const a = i * Math.PI / 4; return `<path d="M${35 + Math.cos(a) * 26} ${35 + Math.sin(a) * 26}L${35 + Math.cos(a) * 32} ${35 + Math.sin(a) * 32}"/>`; }).join("")}</g></svg>
+      <div><h3>Tantangan Hari Ini</h3><p>${doneToday ? "Sudah selesai hari ini. Datang lagi besok, ya!" : `Hari ke-${(d.count || 0) + 1}: soal campuran dari semua materi.`}</p>
+      <button class="btn" data-act="daily">${doneToday ? "Latihan lagi" : "Mulai"}</button></div></div>
+    <div class="lb"><div><h3>Papan Juara</h3><p>Lihat siapa yang paling rajin di kelompok ${esc(KEL[kel].nama)} minggu ini.</p></div><button class="btn" data-act="juara">Lihat peringkat</button></div>
+  </div>
+  <h2 style="margin-bottom:12px">Jelajah materi</h2>
+  <div class="grid">${ms.map(m => {
+    const L = tahapList(kel, m.id);
+    return `<div class="card mat" style="--c:${m.warna}"><div class="top"><span class="ico">${ICON[m.id] || ICON.x}</span><div><h3>${esc(m.nama)}</h3><small>${esc(m.sub)} · ${L.length} tahap</small></div></div>
+    <div class="stages">${L.map(t => { const ok = unlocked(kel, m.id, t), b = best(kel, m.id, t), n = prog(kel, m.id).n[t];
+      return `<button class="st ${b ? "done" : ""} ${ok ? "" : "lock"}" data-act="tahap" data-m="${esc(m.id)}" data-i="${t}" ${ok ? "" : "disabled"} aria-label="${esc(m.nama)} tahap ${t}"><b>${t}</b>${esc(TAHAP[t] || "")}<span class="stars">${b ? starHTML(starsFor(b, n)) : ok ? "Main" : "Terkunci"}</span></button>`; }).join("")}</div></div>`;
+  }).join("")}</div>
+  <p class="note">Setiap tahap berisi 20 soal. Tahap berikutnya terbuka jika kamu menjawab benar minimal 12 dari 20 soal.</p>`;
+}
+
+/* ---------- papan juara ---------- */
+async function loadJuara() {
+  LB.data = null; LB.err = ""; renderJuara();
+  try { LB.data = await API.papan(S.kel, LB.per, S.kode); } catch (e) { LB.err = "Papan juara belum bisa dimuat. Periksa internet lalu coba lagi."; }
+  if (VIEW === "juara") renderJuara();
+}
+function renderJuara() {
+  VIEW = "juara";
+  const d = LB.data, rows = d ? d.rows : [];
+  const top = [rows[1], rows[0], rows[2]], col = ["#d5dde4", "#f5b700", "#e0a06a"], hgt = [96, 130, 76];
+  app.innerHTML = `<h1 style="margin-top:8px">Papan Juara</h1><p class="note">Kelompok ${esc(KEL[S.kel].nama)} (${esc(KEL[S.kel].kelas)}). Poin didapat dari setiap jawaban benar; jawab benar 3 kali berturut-turut untuk bonus.</p>
+  <div class="tabs"><button class="${LB.per === "minggu" ? "on" : ""}" data-act="lbPer" data-k="minggu">Minggu ini</button><button class="${LB.per === "semua" ? "on" : ""}" data-act="lbPer" data-k="semua">Sepanjang waktu</button><button class="ghost" data-act="home">Ke kebun</button></div>
+  ${LB.err ? `<div class="card"><p class="msg err">${esc(LB.err)}</p><button class="btn" data-act="juara">Coba lagi</button></div>` : !d ? `<div class="card"><p>Memuat peringkat...</p></div>` : !rows.length ? `<div class="card"><h3>Belum ada juara</h3><p>Ayo jadi yang pertama! Selesaikan satu tahap atau tantangan harian untuk masuk papan juara.</p></div>` : `
+  <div class="podium">${top.map((r, i) => r ? `<div class="pod"><span class="medal" style="background:${col[i]}">${r.rank}</span><span class="nm">${esc(r.nama)}${r.me ? " (kamu)" : ""}</span><span class="chip">${r.poin} poin</span><div class="blk" style="height:${hgt[i]}px;background:${col[i]}">${r.rank}</div></div>` : "<div></div>").join("")}</div>
+  <div class="list">${rows.slice(3).map(r => `<div class="rank ${r.me ? "me" : ""}"><b>${r.rank}</b><span>${esc(r.nama)}${r.me ? " (kamu)" : ""}<small>${r.bintang || 0} bintang · ${r.tahap || 0} tahap selesai</small></span><em>${r.poin} poin</em></div>`).join("")}</div>
+  ${d.me ? `<div class="rank me" style="margin-top:10px"><b>${d.me.rank}</b><span>Peringkatmu<small>${d.me.bintang || 0} bintang · ${d.me.tahap || 0} tahap selesai</small></span><em>${d.me.poin} poin</em></div>` : ""}`}
+  ${GAS ? "" : `<p class="note">Mode pratinjau: papan juara hanya berisi pemain di perangkat ini. Setelah dipasang di Apps Script, semua anak tampil di sini.</p>`}`;
+}
+
+/* ---------- permainan ---------- */
+function start(mode, items, extra) {
+  if (!items.length) return;
+  P = Object.assign({ mode, items, i: 0, benar: 0, poin: 0, combo: 0, hasil: [], answered: false, ui: null, t0: Date.now(), keluar: false }, extra || {});
+  VIEW = "play"; renderQ();
+}
+function startDaily() {
+  const kel = S.kel, d = S.daily[kel] || {}, dt = Math.min(4, 1 + Math.floor((d.count || 0) / 5));
+  const items = [];
+  materiList().forEach(m => {
+    const L = tahapList(kel, m.id); if (!L.length) return;
+    const t = isCore(m.id) ? dt : L[0], s = sesi(kel, m.id, t);
+    if (m.id === "lit") { const i = Math.floor(Math.random() * Math.max(1, s.length - 1)); items.push(...s.slice(i, i + 2)); }
+    else items.push(...s.slice(0, isCore(m.id) ? 2 : 1));
+  });
+  start("daily", items, { tahap: dt });
+}
+function prepUI(q) {
+  if (q.t === "pg") return { opts: shuffle(q.o.map((t, i) => ({ t, ok: i === (q.a || 0) }))) };
+  if (q.t === "urut") return { pool: shuffleNew(q.o.map((_, i) => i)), ans: [] };
+  if (q.t === "pas") return { right: shuffleNew(q.p.map((_, i) => i)), map: {}, sel: null };
+  if (q.t === "acak") { const L = String(q.a).toUpperCase().replace(/\s+/g, "").split(""); return { L, pool: shuffleNew(L.map((_, i) => i)), ans: [] }; }
+  return {};
+}
+function renderQ() {
+  const it = P.items[P.i], q = it.q, m = materiById(it.mid), prev = P.items[P.i - 1];
+  const sameRead = q.b && prev && prev.q.b === q.b;
+  P.ui = prepUI(q); P.answered = false; P.keluar = false;
+  app.innerHTML = `<div class="qtop"><button class="ghost" data-act="keluar">Keluar</button>
+    <div class="bar">${P.items.map((_, i) => `<i class="${i < P.i ? (P.hasil[i] ? "ok" : "no") : i === P.i ? "now" : ""}"></i>`).join("")}</div>
+    <span class="chip">${P.poin} poin</span></div>
+  <section class="qcard" style="--c:${m.warna}">
+    <span class="tag">${esc(m.nama)} · ${esc(TIPE[q.t] || "")}</span> <span class="chip" style="margin-left:4px">Soal ${P.i + 1} dari ${P.items.length}</span>
+    ${q.b ? sameRead ? `<details class="read"><summary>Lihat bacaan lagi</summary>${esc(q.b)}</details>` : `<div class="read"><b>Bacalah dengan teliti</b>${esc(q.b)}</div>` : ""}
+    <div class="qtext">${esc(q.q)}</div>
+    <div id="ans"></div><div id="fb"></div>
+    ${"speechSynthesis" in window ? `<div class="act" style="justify-content:flex-start"><button class="say" data-act="dengar">Dengarkan soal</button></div>` : ""}
+  </section>`;
+  renderAns();
+  const inp = document.getElementById("isiIn"); if (inp && matchMedia("(pointer:fine)").matches) inp.focus();
+  window.scrollTo(0, 0);
+}
+function renderAns() {
+  const q = P.items[P.i].q, u = P.ui, A = document.getElementById("ans"), lock = P.answered ? "disabled" : "";
+  let h = "";
+  if (q.t === "pg") h = `<div class="opts">${u.opts.map((o, i) => `<button class="opt ${P.answered ? (o.ok ? "ok" : u.pick === i ? "no" : "") : ""}" data-act="pg" data-i="${i}" ${lock}>${esc(o.t)}</button>`).join("")}</div>`;
+  else if (q.t === "bs") h = `<div class="opts">${[[true, "Benar"], [false, "Salah"]].map(([v, t]) => `<button class="opt bsbtn ${P.answered ? (v === q.a ? "ok" : u.pick === v ? "no" : "") : ""}" style="text-align:center" data-act="bs" data-v="${v}" ${lock}>${t}</button>`).join("")}</div>`;
+  else if (q.t === "isi") h = `<form class="isi" data-act="isiForm"><input id="isiIn" autocomplete="off" autocapitalize="off" placeholder="Tulis jawabanmu" ${lock} value="${esc(u.val || "")}" aria-label="Jawaban"><button class="btn" ${lock}>Periksa</button></form>`;
+  else if (q.t === "urut") h = `<div class="zone ans" data-h="Ketuk kartu di bawah sesuai urutan">${u.ans.map((k, i) => `<button class="tile" data-act="urutBack" data-i="${i}" ${lock}>${i + 1}. ${esc(q.o[k])}</button>`).join("")}</div>
+      <div class="zone" data-h="Semua kartu sudah dipakai">${u.pool.map((k, i) => `<button class="tile" data-act="urutPick" data-i="${i}" ${lock}>${esc(q.o[k])}</button>`).join("")}</div>
+      <div class="act"><button class="ghost" data-act="ulang" ${lock}>Ulangi</button><button class="btn" data-act="cek" ${u.pool.length || P.answered ? "disabled" : ""}>Periksa</button></div>`;
+  else if (q.t === "pas") {
+    const lbl = i => String.fromCharCode(65 + i), rOf = {};
+    Object.entries(u.map).forEach(([l, r]) => rOf[r] = +l);
+    h = `<p class="note">Ketuk kotak kiri, lalu ketuk pasangannya di kanan.</p><div class="pairs"><div>${q.p.map((p, i) => `<button class="tile ${u.sel === i ? "sel" : ""}" data-act="pasL" data-i="${i}" ${u.map[i] !== undefined ? `data-p="${lbl(i)}"` : ""} ${lock}>${esc(p[0])}</button>`).join("")}</div>
+      <div>${u.right.map(r => `<button class="tile" data-act="pasR" data-i="${r}" ${rOf[r] !== undefined ? `data-p="${lbl(rOf[r])}"` : ""} ${lock}>${esc(q.p[r][1])}</button>`).join("")}</div></div>
+      <div class="act"><button class="ghost" data-act="ulang" ${lock}>Ulangi</button><button class="btn" data-act="cek" ${Object.keys(u.map).length < q.p.length || P.answered ? "disabled" : ""}>Periksa</button></div>`;
+  } else if (q.t === "acak") h = `<div class="slots">${u.L.map((_, i) => `<button class="slot" data-act="acakBack" data-i="${i}" ${lock || (u.ans[i] === undefined ? "disabled" : "")} aria-label="Kotak ${i + 1}">${u.ans[i] !== undefined ? esc(u.L[u.ans[i]]) : ""}</button>`).join("")}</div>
+      <div class="letters">${u.pool.map((k, i) => `<button class="tile" data-act="acakPick" data-i="${i}" ${lock}>${esc(u.L[k])}</button>`).join("")}</div>
+      <div class="act"><button class="ghost" data-act="ulang" ${lock}>Ulangi</button><button class="btn" data-act="cek" ${u.pool.length || P.answered ? "disabled" : ""}>Periksa</button></div>`;
+  A.innerHTML = h;
+}
+function kunci(q) {
+  if (q.t === "pg") return q.o[q.a || 0];
+  if (q.t === "bs") return q.a ? "Benar" : "Salah";
+  if (q.t === "isi") return String(q.a).split("|")[0];
+  if (q.t === "urut") return q.o.join(" → ");
+  if (q.t === "pas") return q.p.map(p => p[0] + " = " + p[1]).join("; ");
+  if (q.t === "acak") return String(q.a).toUpperCase();
+  return "";
+}
+function jawab(ok) {
+  if (P.answered) return;
+  P.answered = true; P.hasil[P.i] = ok;
+  const q = P.items[P.i].q;
+  if (ok) { P.benar++; P.combo++; P.poin += 10 + (P.combo >= 3 ? 5 : 0); } else P.combo = 0;
+  beep(ok); renderAns();
+  const last = P.i === P.items.length - 1;
+  document.getElementById("fb").innerHTML = `<div class="fb ${ok ? "ok" : "no"} pop"><div><h3>${ok ? PUJI[Math.floor(Math.random() * PUJI.length)] + (P.combo >= 3 ? " Beruntun " + P.combo + "!" : "") : "Hampir benar, tetap semangat!"}</h3>
+    ${ok ? "" : `<p>Jawaban yang benar: ${esc(kunci(q))}</p>`}${q.e ? `<p>${esc(q.e)}</p>` : ""}</div><button class="btn ${ok ? "" : "coral"}" data-act="lanjut">${last ? "Lihat hasil" : "Lanjut"}</button></div>`;
+  document.querySelector('[data-act="lanjut"]').focus({ preventScroll: true });
+  document.getElementById("fb").scrollIntoView({ block: "nearest", behavior: "smooth" });
+}
+function cek() {
+  const q = P.items[P.i].q, u = P.ui;
+  if (q.t === "urut") return jawab(u.ans.every((k, i) => k === i || q.o[k] === q.o[i]));
+  if (q.t === "pas") return jawab(q.p.every((p, i) => u.map[i] === i || q.p[u.map[i]][1] === p[1]));
+  if (q.t === "acak") return jawab(u.ans.map(k => u.L[k]).join("") === u.L.join(""));
+}
+function ringkasan() {
+  const kel = S.kel, per = {};
+  CORE.forEach(m => per[m.nama] = `${doneStages(kel, m.id)}/${tahapList(kel, m.id).length}`);
+  const d = S.daily[kel] || {};
+  return { poin: S.poin || 0, bintang: totalStars(kel), tahap: totalDone(kel), streak: streakOf(), harian: d.count || 0, harianTerakhir: d.last || "", per };
+}
+let mengirim = false;
+async function kirimAntrian() {
+  if (mengirim) return true; mengirim = true; let ok = true;
+  while (ST.antrian.length) {
+    try { await API.kirim(ST.antrian[0]); ST.antrian.shift(); save(); } catch (e) { ok = false; break; }
+  }
+  mengirim = false; return ok;
+}
+function selesai() {
+  const n = P.items.length, st = starsFor(P.benar, n), kel = S.kel;
+  if (P.mode === "coba") return renderSelesai(st, n, "");
+  if (P.mode === "tahap") { const pr = prog(kel, P.mid); if (P.benar >= (pr.b[P.tahap] || 0)) { pr.b[P.tahap] = P.benar; pr.n[P.tahap] = n; } }
+  if (P.mode === "daily") {
+    const d = S.daily[kel] = S.daily[kel] || {};
+    if (d.last !== today()) { d.streak = d.last === yesterday() ? (d.streak || 0) + 1 : 1; d.last = today(); d.count = (d.count || 0) + 1; }
+  }
+  S.poin = (S.poin || 0) + P.poin; save(); header();
+  const m = P.mode === "tahap" ? materiById(P.mid) : null;
+  ST.antrian.push({ kode: S.kode, nama: S.nama, kel, jenis: P.mode === "daily" ? "Tantangan harian" : "Tahap", materi: m ? m.nama : "Campuran", tahap: P.tahap || 0, n, benar: P.benar, bintang: st, poin: P.poin, durasi: Math.round((Date.now() - P.t0) / 1000), ringkas: ringkasan(), data: JSON.stringify({ prog: S.prog, daily: S.daily, poin: S.poin }) });
+  ST.antrian = ST.antrian.slice(-50); save();
+  renderSelesai(st, n, "Mengirim hasil...");
+  kirimAntrian().then(ok => { const el = document.getElementById("kirimMsg"); if (el) el.textContent = ok ? (GAS ? "Hasil sudah terkirim ke guru." : "Mode pratinjau: hasil tersimpan di perangkat ini.") : "Belum tersambung. Hasil disimpan dulu dan dikirim otomatis nanti."; });
+}
+function renderSelesai(st, n, kirim) {
+  const m = P.mode === "tahap" ? materiById(P.mid) : null, L = m ? tahapList(S.kel, P.mid) : [], nextT = L[L.indexOf(P.tahap) + 1];
+  const nextOk = P.mode === "tahap" && nextT && unlocked(S.kel, P.mid, nextT), need = Math.ceil(n * 0.6);
+  app.innerHTML = `<div class="card done"><svg viewBox="0 0 200 190"><ellipse cx="100" cy="172" rx="70" ry="12" fill="#8a5a3b"/><g class="grow">${plant(100, 168, [1, 2, 3, 4][st], m ? m.warna : "#ff6f59", 1.2)}</g></svg>
+    <div class="big" aria-label="${st} bintang">${starHTML(st)}</div>
+    <h2>${st === 3 ? "Sempurna! Kebunmu berbunga!" : st === 2 ? "Bagus sekali!" : "Terus berlatih, kamu pasti bisa!"}</h2>
+    <p style="font-weight:800;font-size:19px">Benar ${P.benar} dari ${n} soal · +${P.poin} poin</p>
+    ${P.mode === "daily" ? `<p class="note">Tantangan hari ini selesai. Soalnya naik tingkat setiap 5 hari.</p>` : ""}
+    ${P.mode === "tahap" && P.benar < need && nextT ? `<p class="note">Jawab benar minimal ${need} soal untuk membuka tahap berikutnya.</p>` : ""}
+    <p class="note" id="kirimMsg">${esc(kirim)}</p>
+    <div class="act" style="justify-content:center">
+      ${P.mode === "coba" ? `<button class="btn" data-act="guru">Kembali ke Ruang Guru</button>` : `<button class="ghost" data-act="home">Ke kebun</button><button class="ghost" data-act="juara">Papan juara</button><button class="btn sun" data-act="${P.mode === "daily" ? "daily" : "tahap"}" data-m="${esc(P.mid || "")}" data-i="${P.tahap || 0}">Main lagi</button>
+      ${nextOk ? `<button class="btn" data-act="tahap" data-m="${esc(P.mid)}" data-i="${nextT}">Tahap berikutnya</button>` : ""}`}
+    </div></div>`;
+  VIEW = "done"; window.scrollTo(0, 0);
+}
+
+/* ---------- Ruang Guru ---------- */
+function fields(t) {
+  if (t === "pg") return `<p class="note">Isi pilihan jawaban lalu tandai yang benar. Urutannya diacak saat dimainkan.</p>${[0, 1, 2, 3].map(i => `<div class="field" style="flex-direction:row;align-items:center;margin:8px 0"><input type="radio" name="benar" value="${i}" ${i === 0 ? "checked" : ""} aria-label="Pilihan ${i + 1} benar" style="width:24px;height:24px;min-height:0"><input id="o${i}" placeholder="Pilihan ${i + 1}${i > 1 ? " (boleh kosong)" : ""}" style="flex:1"></div>`).join("")}`;
+  if (t === "bs") return `<div class="field">Pernyataan ini ...<select id="bsv"><option value="1">Benar</option><option value="0">Salah</option></select></div>`;
+  if (t === "isi") return `<label class="field">Jawaban benar<input id="jw" placeholder="contoh: 12|dua belas"></label><p class="note">Pisahkan beberapa jawaban yang diterima dengan tanda | . Huruf besar dan kecil tidak dibedakan.</p>`;
+  if (t === "urut") return `<label class="field">Urutan yang benar (satu per baris, 2 sampai 8 baris)<textarea id="ur" rows="5" placeholder="Telur\nUlat\nKepompong\nKupu-kupu"></textarea></label>`;
+  if (t === "pas") return `<label class="field">Pasangan (satu per baris, pakai tanda = , 2 sampai 6 baris)<textarea id="ps" rows="5" placeholder="Panas = Dingin\nSiang = Malam"></textarea></label>`;
+  if (t === "acak") return `<label class="field">Kata jawaban (huruf saja, 2 sampai 14 huruf)<input id="kw" placeholder="contoh: PISANG" style="text-transform:uppercase"></label><p class="note">Pertanyaan di atas dipakai sebagai petunjuk, misalnya "Buah berwarna kuning dan panjang".</p>`;
+  return "";
+}
+function buildSoal() {
+  const t = val("ft2"), q = val("fq"), kel = val("fk"), materi = val("fm"), tahap = +val("fth") || 5;
+  if (!q) return "Tulis pertanyaannya dulu.";
+  if (!materi) return "Pilih materinya.";
+  const s = { t, q, kel, materi, tahap };
+  const b = val("fb2"); if (b) s.b = b; const e = val("fe"); if (e) s.e = e;
+  if (t === "pg") {
+    const raw = [0, 1, 2, 3].map(i => val("o" + i)), pick = +(document.querySelector('input[name="benar"]:checked')?.value || 0);
+    if (!raw[pick]) return "Pilihan yang ditandai benar masih kosong.";
+    const o = raw.filter(Boolean); if (o.length < 2) return "Isi minimal 2 pilihan jawaban.";
+    if (new Set(o.map(norm)).size !== o.length) return "Ada pilihan jawaban yang sama.";
+    s.o = o; s.a = o.indexOf(raw[pick]);
+  } else if (t === "bs") s.a = val("bsv") === "1";
+  else if (t === "isi") { const a = val("jw").split("|").map(x => x.trim()).filter(Boolean).join("|"); if (!a) return "Tulis jawaban yang benar."; s.a = a; }
+  else if (t === "urut") { const o = val("ur").split("\n").map(x => x.trim()).filter(Boolean); if (o.length < 2 || o.length > 8) return "Urutan harus 2 sampai 8 baris."; s.o = o; }
+  else if (t === "pas") {
+    const p = val("ps").split("\n").map(x => x.trim()).filter(Boolean).map(l => { const k = l.indexOf("="); return k < 0 ? null : [l.slice(0, k).trim(), l.slice(k + 1).trim()]; });
+    if (p.some(x => !x || !x[0] || !x[1])) return "Setiap baris harus berbentuk: kiri = kanan.";
+    if (p.length < 2 || p.length > 6) return "Pasangan harus 2 sampai 6 baris.";
+    if (new Set(p.map(x => norm(x[1]))).size !== p.length) return "Sisi kanan pasangan tidak boleh ada yang sama.";
+    s.p = p;
+  } else if (t === "acak") { const w = val("kw").toUpperCase().replace(/\s+/g, ""); if (!/^[A-Z]{2,14}$/.test(w)) return "Kata jawaban hanya huruf A sampai Z, 2 sampai 14 huruf."; s.a = w; }
+  return s;
+}
+const errMsg = e => { const m = String(e && (e.message || e) || ""); return /pin/i.test(m) ? "PIN salah. Coba lagi." : m ? "Gagal: " + m.replace(/^Error:\s*/, "") : "Gagal tersambung. Coba lagi."; };
+function setMsg(m, ok) { G.msg = m; G.msgOk = !!ok; const el = app.querySelector(".msg"); if (el) { el.textContent = m; el.className = "msg " + (ok ? "okm" : "err"); } }
+async function muatBank() { try { const b = await API.bank(); CM = (b && b.materi) || []; CS = (b && b.soal) || []; } catch (e) {} }
+async function muatPantau() {
+  G.pantau = null; if (G.tab === "pantau" && VIEW === "guru") renderGuru();
+  try { G.pantau = await API.pantau(G.pin, G.pkel); if (G.pantau.url) G.url = G.pantau.url; } catch (e) { G.pantau = { err: errMsg(e) }; if (/pin/i.test(String(e && e.message || e))) { G.pin = ""; try { sessionStorage.removeItem("kebunKuis.pin"); } catch (er) {} } }
+  if (VIEW === "guru" && G.tab === "pantau") renderGuru();
+}
+function soalList() {
+  const rows = CS.filter(s => G.filter === "semua" || s.kel === G.filter || s.kel === "semua").slice().reverse();
+  return rows.length ? rows.map(s => `<div class="item"><div><p>${esc(s.q)}</p><small>${esc(TIPE[s.t] || s.t)} · ${esc(materiById(s.materi).nama)} · Tahap ${esc(s.tahap || 5)} · ${s.kel === "semua" ? "Semua kelompok" : esc(KEL[s.kel]?.nama || s.kel)}</small></div>
+      <div class="b"><button data-act="cobaId" data-id="${esc(s.id)}">Coba</button><button class="${G.confirm === s.id ? "btn coral" : ""}" data-act="hapus" data-id="${esc(s.id)}">${G.confirm === s.id ? "Yakin hapus?" : "Hapus"}</button></div></div>`).join("") : `<p class="note">Belum ada soal tambahan. Soal yang kamu simpan akan muncul di sini.</p>`;
+}
+function materiListHTML() {
+  return CM.length ? CM.map(m => `<div class="item"><div><p>${esc(m.nama)}</p><small>${esc(m.sub || "")} · ${CS.filter(s => s.materi === m.id).length} soal</small></div><div class="b"><button class="${G.confirm === m.id ? "btn coral" : ""}" data-act="hapusM" data-id="${esc(m.id)}">${G.confirm === m.id ? "Yakin hapus?" : "Hapus"}</button></div></div>`).join("") : `<p class="note">Belum ada materi tambahan. Lima materi dasar selalu tersedia.</p>`;
+}
+function pantauHTML() {
+  const d = G.pantau;
+  const kTabs = `<div class="tabs">${["semua", "benih", "tunas", "bunga"].map(k => `<button class="${G.pkel === k ? "on" : ""}" data-act="pkel" data-k="${k}">${k === "semua" ? "Semua" : KEL[k].nama}</button>`).join("")}<button class="ghost" data-act="refresh">Muat ulang</button></div>`;
+  if (!d) return kTabs + `<div class="card"><p>Memuat data anak...</p></div>`;
+  if (d.err) return kTabs + `<div class="card"><p class="msg err">${esc(d.err)}</p></div>`;
+  const s = d.siswa || [], aktif = s.filter(x => x.aktifHariIni).length, harian = s.filter(x => x.harianHariIni).length;
+  return kTabs + `<div class="kpi"><div><b>${s.length}</b><span>anak terdaftar</span></div><div><b>${aktif}</b><span>aktif hari ini</span></div><div><b>${harian}</b><span>selesai tantangan harian</span></div><div><b>${s.reduce((a, x) => a + (+x.poin || 0), 0)}</b><span>total poin</span></div></div>
+  ${G.url ? `<p class="note">Data lengkap ada di <a href="${esc(G.url)}" target="_blank" rel="noopener">Google Spreadsheet</a> (tab Hasil dan Siswa).</p>` : ""}
+  <div class="card scroll"><h3 style="margin-bottom:8px">Capaian anak</h3>${s.length ? `<table class="stack"><thead><tr><th class="l">Nama</th><th class="l">Kelompok</th><th class="l">Terakhir aktif</th><th>Harian</th><th>Poin</th><th>Bintang</th>${CORE.map(m => `<th>${esc(m.nama.split(" ")[0])}</th>`).join("")}</tr></thead><tbody>
+    ${s.map(x => `<tr><td class="l"><b>${esc(x.nama)}</b><br><small class="note">${esc(x.kode)}</small></td><td class="l">${esc(KEL[x.kel]?.nama || x.kel)}</td><td class="l nw">${esc(x.terakhir || "")}</td><td>${x.harianHariIni ? "Selesai" : "Belum"}${x.streak ? ` · ${esc(x.streak)} hari` : ""}</td><td>${esc(x.poin || 0)}</td><td>${esc(x.bintang || 0)}</td>${CORE.map(m => `<td class="nw">${esc((x.per || {})[m.nama] || "0/4")}</td>`).join("")}</tr>`).join("")}</tbody></table>` : `<p class="note">Belum ada anak yang mengirim hasil.</p>`}</div>
+  <div class="card scroll" style="margin-top:14px"><h3 style="margin-bottom:8px">Aktivitas terbaru</h3>${(d.terbaru || []).length ? `<table class="stack"><thead><tr><th class="l">Waktu</th><th class="l">Nama</th><th class="l">Kegiatan</th><th>Benar</th><th>Poin</th></tr></thead><tbody>
+    ${d.terbaru.map(h => `<tr><td class="l nw">${esc(h.waktu)}</td><td class="l">${esc(h.nama)}</td><td class="l">${esc(h.jenis)}${h.jenis === "Tahap" ? ` · ${esc(h.materi)} tahap ${esc(h.tahap)}` : ""}</td><td>${esc(h.benar)}/${esc(h.n)}</td><td>${esc(h.poin)}</td></tr>`).join("")}</tbody></table>` : `<p class="note">Belum ada aktivitas.</p>`}</div>`;
+}
+function renderGuru() {
+  VIEW = "guru";
+  const ms = materiList(), sel = (v, x) => String(v) === String(x) ? "selected" : "";
+  const msg = `<div class="msg ${G.msgOk ? "okm" : "err"}" role="status">${esc(G.msg)}</div>`;
+  if (!G.pin) {
+    app.innerHTML = `<h1 style="margin-top:8px">Ruang Guru</h1><form class="card" data-act="masukForm" style="max-width:460px;margin-top:14px"><label class="field">PIN guru<input id="pin" type="password" inputmode="numeric" autocomplete="off" placeholder="Masukkan PIN"></label>${msg}<div class="act"><button type="button" class="ghost" data-act="home">Kembali</button><button class="btn">Masuk</button></div>
+      <p class="note">${GAS ? "PIN diatur di tab Pengaturan pada Google Spreadsheet." : "Mode pratinjau: PIN-nya 1234."}</p></form>`;
+    return;
+  }
+  let body = "";
+  if (G.tab === "pantau") body = pantauHTML();
+  else if (G.tab === "soal") body = `<form class="card" data-act="simpanSoal">
+      <div class="row"><label class="field">Kelompok<select id="fk">${[["benih", "Benih (kelas 1–2)"], ["tunas", "Tunas (kelas 3–4)"], ["bunga", "Bunga (kelas 5–6)"], ["semua", "Semua kelompok"]].map(([k, t]) => `<option value="${k}" ${sel(k, G.kel || "benih")}>${t}</option>`).join("")}</select></label>
+      <label class="field">Materi<select id="fm">${ms.map(m => `<option value="${esc(m.id)}" ${sel(m.id, G.mat)}>${esc(m.nama)}</option>`).join("")}</select></label></div>
+      <div class="row"><label class="field">Jenis soal<select id="ft2">${Object.entries(TIPE).map(([k, t]) => `<option value="${k}" ${sel(k, G.tipe)}>${t}</option>`).join("")}</select></label>
+      <label class="field">Masuk ke tahap<select id="fth">${[1, 2, 3, 4, 5].map(t => `<option value="${t}" ${sel(t, G.th || 5)}>Tahap ${t} · ${TAHAP[t]}${t === 5 ? " (setelah tahap 4)" : ""}</option>`).join("")}</select></label></div>
+      <label class="field">Bacaan (tidak wajib, untuk soal literasi)<textarea id="fb2" rows="3" placeholder="Tempel teks bacaan di sini"></textarea></label>
+      <label class="field">Pertanyaan<textarea id="fq" rows="2" placeholder="Tulis pertanyaannya"></textarea></label>
+      <div id="tf">${fields(G.tipe)}</div>
+      <label class="field">Penjelasan setelah menjawab (tidak wajib)<input id="fe" placeholder="contoh: Karena 3 × 4 artinya 4 + 4 + 4"></label>
+      ${msg}<div class="act"><button type="button" class="ghost" data-act="coba">Coba dulu</button><button class="btn">Simpan soal</button></div>
+      <p class="note">Soal tambahan masuk ke tahap yang dipilih. Setiap tahap tetap berisi 20 soal: soal tambahanmu selalu ikut, sisanya diisi soal bawaan.${GAS ? " Kamu juga bisa mengetik soal langsung di tab Soal pada Google Spreadsheet." : ""}</p></form>
+    <h3 style="margin:22px 0 8px">Soal tambahan</h3>
+    <div class="tabs">${["semua", "benih", "tunas", "bunga"].map(k => `<button class="${G.filter === k ? "on" : ""}" data-act="filter" data-k="${k}">${k === "semua" ? "Semua" : KEL[k].nama}</button>`).join("")}</div>
+    <div class="list" id="glist">${soalList()}</div>`;
+  else if (G.tab === "materi") body = `<form class="card" data-act="simpanMateri"><h3>Materi baru</h3>
+      <label class="field">Nama materi<input id="mn" maxlength="40" placeholder="contoh: Sains"></label>
+      <label class="field">Keterangan singkat<input id="msub" maxlength="50" placeholder="contoh: Mengenal alam sekitar"></label>
+      <div class="field">Warna<div class="sw">${SWATCH.map((c, i) => `<label style="--c:${c}"><input type="radio" name="mw" value="${c}" ${i === 5 ? "checked" : ""} aria-label="Warna ${i + 1}"></label>`).join("")}</div></div>
+      ${msg}<div class="act"><button class="btn">Tambah materi</button></div>
+      <p class="note">Materi baru muncul di kebun anak setelah kamu menambahkan soal untuk materi itu.</p></form>
+    <h3 style="margin:22px 0 8px">Materi tambahan</h3><div class="list" id="mlist">${materiListHTML()}</div>`;
+  else if (G.tab === "ringkas") body = `<div class="card scroll"><table><thead><tr><th class="l">Materi</th><th>Benih</th><th>Tunas</th><th>Bunga</th></tr></thead><tbody>${ms.map(m => `<tr><td class="l">${esc(m.nama)}</td>${["benih", "tunas", "bunga"].map(k => { const L = tahapList(k, m.id), c = customOf(k, m.id).length; return `<td>${L.length} tahap${c ? ` · +${c} soal guru` : ""}</td>`; }).join("")}</tr>`).join("")}</tbody></table>
+    <p class="note">Setiap tahap berisi 20 soal. Soal Numerasi dibuat otomatis dengan angka yang selalu berbeda. Soal Bahasa, Rukun Iman & Islam, dan Adab dirangkai dari bank kosakata dan fakta, jadi jenis soalnya berganti-ganti setiap kali dimainkan.</p></div>`;
+  app.innerHTML = `<h1 style="margin-top:8px">Ruang Guru</h1><p class="note">Pantau capaian anak, tambah soal, dan tambah materi.</p>
+    <div class="tabs">${[["pantau", "Pantau anak"], ["soal", "Soal"], ["materi", "Materi"], ["ringkas", "Ringkasan"]].map(([k, t]) => `<button class="${G.tab === k ? "on" : ""}" data-act="tab" data-k="${k}">${t}</button>`).join("")}<button class="ghost" data-act="keluarGuru">Keluar</button><button class="ghost" data-act="home">Ke kebun</button></div>${body}`;
+}
+
+/* ---------- event ---------- */
+document.addEventListener("click", async e => {
+  const b = e.target.closest("[data-act]"); if (!b || b.disabled || b.tagName === "FORM") return;
+  const a = b.dataset.act, i = +b.dataset.i;
+  if (a === "home") { G.msg = ""; VIEW = S ? "home" : "pick"; return render(); }
+  if (a === "ganti") { VIEW = "pick"; return render(); }
+  if (a === "suara") { ST.suara = !ST.suara; save(); return header(); }
+  if (a === "pilihPemain") { ST.aktif = b.dataset.k; S = ST.pemain[ST.aktif]; save(); VIEW = "home"; return render(); }
+  if (a === "kel") {
+    const nama = val("nama").replace(/\s+/g, " ").slice(0, 24);
+    if (nama.length < 2) { document.getElementById("pickMsg").textContent = "Tulis namamu dulu, ya."; document.getElementById("nama").focus(); return; }
+    const ada = Object.values(ST.pemain).find(p => norm(p.nama) === norm(nama) && p.kel === b.dataset.k);
+    S = ada || pemainBaru(nama, b.dataset.k); ST.pemain[S.kode] = S; ST.aktif = S.kode; save(); VIEW = "home"; return render();
+  }
+  if (a === "daily") return startDaily();
+  if (a === "juara") { VIEW = "juara"; return loadJuara(); }
+  if (a === "lbPer") { LB.per = b.dataset.k; return loadJuara(); }
+  if (a === "tahap") { const mid = b.dataset.m; return start("tahap", sesi(S.kel, mid, i), { mid, tahap: i }); }
+  if (a === "keluar") {
+    if (P && P.mode !== "coba" && !P.keluar && P.i > 0) { P.keluar = true; b.textContent = "Yakin keluar?"; b.className = "btn coral"; return; }
+    VIEW = P && P.mode === "coba" ? "guru" : "home"; return render();
+  }
+  if (a === "dengar") { const q = P.items[P.i].q; return speak((q.b && !(P.items[P.i - 1] && P.items[P.i - 1].q.b === q.b) ? q.b + ". " : "") + q.q + (q.t === "pg" ? ". " + P.ui.opts.map(o => o.t).join(", ") : "")); }
+  if (a === "lanjut") { if (P.i < P.items.length - 1) { P.i++; renderQ(); } else selesai(); return; }
+  if (P && VIEW === "play" && !P.answered) {
+    const q = P.items[P.i].q, u = P.ui;
+    if (a === "pg") { u.pick = i; return jawab(u.opts[i].ok); }
+    if (a === "bs") { const v = b.dataset.v === "true"; u.pick = v; return jawab(v === q.a); }
+    if (a === "urutPick") { u.ans.push(u.pool.splice(i, 1)[0]); return renderAns(); }
+    if (a === "urutBack") { u.pool.push(u.ans.splice(i, 1)[0]); return renderAns(); }
+    if (a === "acakPick") { const k = u.pool.splice(i, 1)[0]; u.ans[u.L.findIndex((_, j) => u.ans[j] === undefined)] = k; return renderAns(); }
+    if (a === "acakBack") { if (u.ans[i] !== undefined) { u.pool.push(u.ans[i]); u.ans[i] = undefined; } return renderAns(); }
+    if (a === "pasL") { if (u.map[i] !== undefined) { delete u.map[i]; u.sel = null; } else u.sel = u.sel === i ? null : i; return renderAns(); }
+    if (a === "pasR") { if (u.sel === null) { const l = Object.keys(u.map).find(k => u.map[k] === i); if (l !== undefined) delete u.map[l]; return renderAns(); } Object.keys(u.map).forEach(k => { if (u.map[k] === i) delete u.map[k]; }); u.map[u.sel] = i; u.sel = null; return renderAns(); }
+    if (a === "ulang") { P.ui = prepUI(q); return renderAns(); }
+    if (a === "cek") return cek();
+  }
+  if (a === "guru") { VIEW = "guru"; G.msg = ""; renderGuru(); if (G.pin && G.tab === "pantau") muatPantau(); return; }
+  if (a === "keluarGuru") { G.pin = ""; try { sessionStorage.removeItem("kebunKuis.pin"); } catch (er) {} G.msg = ""; return renderGuru(); }
+  if (a === "tab") { G.tab = b.dataset.k; G.msg = ""; G.confirm = null; renderGuru(); if (G.tab === "pantau") muatPantau(); return; }
+  if (a === "pkel") { G.pkel = b.dataset.k; return muatPantau(); }
+  if (a === "refresh") return muatPantau();
+  if (a === "filter") { G.filter = b.dataset.k; b.parentNode.querySelectorAll("button").forEach(x => x.classList.toggle("on", x === b)); document.getElementById("glist").innerHTML = soalList(); return; }
+  if (a === "coba") { const s = buildSoal(); if (typeof s === "string") return setMsg(s); return start("coba", [{ q: s, mid: s.materi }]); }
+  if (a === "cobaId") { const s = CS.find(x => x.id === b.dataset.id); if (s) start("coba", [{ q: s, mid: s.materi }]); return; }
+  if (a === "hapus" || a === "hapusM") {
+    const id = b.dataset.id, lists = () => { const gl = document.getElementById("glist"), ml = document.getElementById("mlist"); if (gl) gl.innerHTML = soalList(); if (ml) ml.innerHTML = materiListHTML(); };
+    if (G.confirm !== id) { G.confirm = id; return lists(); }
+    G.confirm = null; b.disabled = true;
+    try { await (a === "hapus" ? API.hapusSoal(G.pin, id) : API.hapusMateri(G.pin, id)); await muatBank(); lists(); setMsg("Sudah dihapus.", true); } catch (err) { setMsg(errMsg(err)); b.disabled = false; }
+  }
+});
+document.addEventListener("change", e => {
+  if (e.target.id === "ft2") { G.tipe = e.target.value; document.getElementById("tf").innerHTML = fields(G.tipe); }
+  if (e.target.id === "fk") G.kel = e.target.value;
+  if (e.target.id === "fm") G.mat = e.target.value;
+  if (e.target.id === "fth") G.th = +e.target.value;
+});
+document.addEventListener("input", e => { if (e.target.id === "isiIn" && P) P.ui.val = e.target.value; });
+document.addEventListener("submit", async e => {
+  const f = e.target; e.preventDefault();
+  const btn = f.querySelector(".btn");
+  if (f.dataset.act === "isiForm") {
+    if (P.answered) return; const v = val("isiIn"); if (!v) return;
+    const q = P.items[P.i].q, ok = String(q.a).split("|").some(x => norm(x) === norm(v) || norm(x).replace(/[\s.]/g, "") === norm(v).replace(/[\s.]/g, ""));
+    P.ui.val = v; return jawab(ok);
+  }
+  if (f.dataset.act === "pulihForm") {
+    const k = val("kode").toUpperCase(), m = document.getElementById("pickMsg");
+    if (k.length !== 6) { m.textContent = "Kode pemain terdiri dari 6 huruf atau angka."; return; }
+    btn.disabled = true; m.textContent = "Mencari...";
+    try {
+      const r = await API.pulihkan(k);
+      if (!r) { m.textContent = "Kode tidak ditemukan. Periksa lagi, ya."; btn.disabled = false; return; }
+      let data = {}; try { data = JSON.parse(r.data || "{}"); } catch (er) {}
+      S = Object.assign(pemainBaru(r.nama, KEL[r.kel] ? r.kel : "benih", r.kode), { prog: data.prog || {}, daily: data.daily || {}, poin: +data.poin || 0 });
+      ST.pemain[S.kode] = S; ST.aktif = S.kode; save(); VIEW = "home"; render();
+    } catch (er) { m.textContent = "Belum tersambung. Coba lagi sebentar lagi."; btn.disabled = false; }
+    return;
+  }
+  if (f.dataset.act === "masukForm") {
+    const pin = val("pin"); if (!pin) return setMsg("Masukkan PIN.");
+    btn.disabled = true; setMsg("Memeriksa...", true);
+    try { const r = await API.masuk(pin); G.pin = pin; G.url = (r && r.url) || ""; try { sessionStorage.setItem("kebunKuis.pin", pin); } catch (er) {} G.msg = ""; G.tab = "pantau"; renderGuru(); muatPantau(); }
+    catch (er) { btn.disabled = false; setMsg(errMsg(er)); }
+    return;
+  }
+  if (f.dataset.act === "simpanSoal") {
+    const s = buildSoal(); if (typeof s === "string") return setMsg(s);
+    btn.disabled = true; setMsg("Menyimpan...", true);
+    try {
+      await API.simpanSoal(G.pin, s); G.kel = s.kel; G.mat = s.materi; G.th = s.tahap; await muatBank();
+      ["fq", "fb2", "fe", "o0", "o1", "o2", "o3", "jw", "ur", "ps", "kw"].forEach(id => { const el = document.getElementById(id); if (el) el.value = ""; });
+      document.getElementById("glist").innerHTML = soalList(); setMsg("Soal tersimpan! Anak-anak sudah bisa memainkannya.", true);
+    } catch (err) { setMsg(errMsg(err)); }
+    btn.disabled = false;
+  }
+  if (f.dataset.act === "simpanMateri") {
+    const nama = val("mn"); if (!nama) return setMsg("Tulis nama materinya.");
+    if (materiList().some(m => norm(m.nama) === norm(nama))) return setMsg("Materi dengan nama itu sudah ada.");
+    btn.disabled = true;
+    try { await API.simpanMateri(G.pin, { nama: nama.slice(0, 40), sub: val("msub").slice(0, 50), warna: document.querySelector('input[name="mw"]:checked')?.value || SWATCH[5] }); await muatBank(); document.getElementById("mlist").innerHTML = materiListHTML(); f.reset(); setMsg("Materi ditambahkan. Sekarang tambahkan soalnya di tab Soal.", true); }
+    catch (err) { setMsg(errMsg(err)); }
+    btn.disabled = false;
+  }
+});
+
+render();
+muatBank().then(() => { if (VIEW === "home" || VIEW === "pick") render(); });
+kirimAntrian();
+}
+</script>
+</body>
+</html>
