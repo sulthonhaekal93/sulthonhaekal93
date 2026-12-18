@@ -31,29 +31,52 @@ Huruf Arab memakai font **Scheherazade New** (SIL) karena dapat menampilkan semu
 
 > Mohon tetap ditashih oleh ustadz/ustadzah sebelum dipakai luas. Jika menemukan kekeliruan, laporkan agar segera diperbaiki.
 
-## Papan Peringkat Online (opsional, ±5 menit)
+## Data santri di Google Spreadsheet + Papan Peringkat Online (opsional, ±10 menit)
 
-Tanpa langkah ini game tetap jalan dengan papan peringkat di HP masing-masing. Hubungkan Google Spreadsheet agar **anak-anak satu kelas/TPQ bisa saling berlomba dari HP masing-masing**.
+Tanpa langkah ini game tetap jalan dengan papan peringkat di HP masing-masing. Hubungkan Google Spreadsheet agar ustadz/ustadzah **punya data semua anak dan capaian hafalannya di satu tempat**, sekaligus agar **anak-anak satu kelas/TPQ bisa saling berlomba dari HP masing-masing**.
 
-1. Buka <https://sheets.new> untuk membuat Spreadsheet baru, misalnya **Skor Tahfidz Juz 30**.
-2. Klik **Ekstensi → Apps Script**.
-3. Hapus semua isi `Code.gs`, lalu tempel seluruh isi [`apps-script/Code.gs`](apps-script/Code.gs). Klik 💾 **Simpan**.
-4. Pilih fungsi **`setup`** lalu klik ▶ **Jalankan**. Izinkan akses (*Tinjau izin → pilih akun → Lanjutan → Buka proyek → Izinkan*). Tab **Skor** dibuat otomatis.
-5. Klik **Terapkan (Deploy) → Deployment baru**. Klik ⚙️ lalu pilih **Aplikasi web**:
-   - Jalankan sebagai: **Saya**
-   - Yang memiliki akses: **Siapa saja** (*Anyone*)
-6. Klik **Terapkan**, lalu salin **URL aplikasi web** (berakhiran `/exec`).
-7. Masukkan URL dengan salah satu cara:
-   - **Cara A (disarankan, berlaku untuk semua anak):** buka `config.js`, isi `SHEET_API_URL: 'https://script.google.com/macros/s/XXXX/exec'`, lalu simpan ke GitHub.
-   - **Cara B (hanya HP itu):** buka game → ⚙️ **Pengaturan** → tempel URL → **Tes & simpan**.
+Spreadsheet akan berisi dua tab:
 
-Setiap selesai latihan atau Tantangan Harian, satu baris ditambahkan ke tab **Skor** (waktu, tanggal, nama, kelas, mode, poin, benar, jumlah soal, surat, jenis soal). Papan peringkat dihitung dari tab ini. Tantangan Harian hanya dihitung sekali per anak per hari. Jika internet putus, skor disimpan dulu di HP lalu dikirim otomatis saat online.
+| Tab | Isi |
+|---|---|
+| **Rekap Santri** | Satu baris per anak, selalu diperbarui: nama, kelas, terakhir main, total poin, jumlah latihan, ketepatan, hari beruntun & rekornya, jumlah Tantangan Harian, **jumlah & daftar surat yang sudah hafal**, **ketepatan per surat** (misal *An-Nas 95% (20 soal)*), **surat yang perlu dimurojaah** (ketepatan di bawah 70%), **ayat yang sering salah**, ketepatan per jenis soal, dan lencana. |
+| **Skor** | Satu baris setiap kali anak menyelesaikan latihan / Tantangan Harian: waktu, tanggal, nama, kelas, mode, poin, benar, jumlah soal, surat, jenis soal, dan **ayat yang perlu diulang** di sesi itu. Papan peringkat dihitung dari tab ini. |
 
-- Jika satu spreadsheet dipakai beberapa kelas, isi **Kelas / Kelompok** yang sama untuk anak sekelas; di papan peringkat ada pilihan *Hanya kelas saya*.
-- Guru bisa menghapus baris yang tidak wajar langsung di spreadsheet.
+### Langkah 1 — Buat spreadsheet & tempel kode
+
+1. Buka <https://sheets.new> (masuk dengan akun Google lembaga/TPQ). Beri nama, misalnya **Data Tahfidz Juz 30**.
+2. Klik menu **Ekstensi → Apps Script**. Tab baru terbuka.
+3. Hapus semua isi `Code.gs`, lalu tempel seluruh isi [`apps-script/Code.gs`](apps-script/Code.gs) (buka file itu di GitHub → klik ikon **Copy raw file**). Klik 💾 **Simpan**.
+4. Di atas editor, pilih fungsi **`setup`** lalu klik ▶ **Jalankan**.
+5. Muncul permintaan izin: **Tinjau izin → pilih akun → Lanjutan (Advanced) → Buka proyek (tidak aman) → Izinkan**. Peringatan ini wajar karena skrip dibuat sendiri, bukan dari Google.
+6. Kembali ke spreadsheet: tab **Skor** dan **Rekap Santri** sudah ada.
+
+### Langkah 2 — Jadikan aplikasi web
+
+1. Di Apps Script klik **Terapkan (Deploy) → Deployment baru**.
+2. Klik ikon ⚙️ di samping *Pilih jenis*, pilih **Aplikasi web**.
+3. Isi: *Jalankan sebagai*: **Saya** · *Yang memiliki akses*: **Siapa saja** (*Anyone*).
+4. Klik **Terapkan**, lalu **salin URL aplikasi web** (berakhiran `/exec`).
+5. Cek: tempel URL itu di browser. Jika muncul `{"ok":true,"app":"tahfidz-juz30",...}` berarti sudah aktif.
+
+### Langkah 3 — Sambungkan ke game
+
+- **Cara A (disarankan, berlaku untuk semua anak):** di GitHub buka `tahfidz-juz30/config.js` → ikon ✏️ **Edit** → isi `SHEET_API_URL: 'https://script.google.com/macros/s/XXXX/exec'` → **Commit changes**. Setelah 1–2 menit, semua HP yang membuka game otomatis tersambung.
+- **Cara B (hanya HP itu):** buka game → ⚙️ **Pengaturan** → tempel URL → **Tes & simpan**.
+
+### Langkah 4 — Coba
+
+Mainkan satu latihan sampai selesai. Di layar hasil muncul *✅ Skor terkirim ke papan peringkat kelas!*, dan dalam beberapa detik baris baru muncul di tab **Skor** dan **Rekap Santri**.
+
+### Tips untuk ustadz/ustadzah
+
+- Data anak masuk ke spreadsheet **setiap kali ia menyelesaikan latihan atau Tantangan Harian**. Perubahan di *Hafalanku* ikut terkirim pada latihan berikutnya.
+- Minta anak mengisi **Kelas / Kelompok** yang sama untuk satu kelas, dan memakai nama + inisial (misal *Aisyah R*) agar tidak tertukar. Di tab Rekap Santri, gunakan **Data → Filter** untuk menyaring per kelas, atau urutkan kolom *Total Poin* / *Jumlah Surat Hafal*.
+- Kolom **Surat Perlu Dimurojaah** dan **Ayat Sering Salah** bisa langsung dipakai sebagai bahan setoran/murojaah di kelas.
+- Jika internet anak putus, data disimpan dulu di HP lalu dikirim otomatis saat online.
+- Tantangan Harian hanya dihitung sekali per anak per hari. Guru bisa menghapus baris yang tidak wajar langsung di tab Skor.
 - Gunakan spreadsheet khusus game ini, bukan milik game Sedjati lainnya.
-
-> Jika `Code.gs` diubah, gunakan **Terapkan → Kelola deployment → Edit → Versi: Versi baru** agar URL tetap sama.
+- Jika `Code.gs` diperbarui, tempel kode baru lalu **Terapkan → Kelola deployment → ✏️ Edit → Versi: Versi baru → Terapkan** agar URL tetap sama. Setelah itu jalankan `setup` sekali lagi agar tab baru dibuat.
 
 ## Menjalankan
 
@@ -77,7 +100,7 @@ npx http-server -p 8080 -c-1 .   # lalu buka http://localhost:8080
 ```bash
 cd tahfidz-juz30
 npm install          # sekali saja (mengambil sumber teks Al-Qur'an untuk tes)
-npm test             # data ayat, mesin soal (±130.000 pemeriksaan), penyimpanan, antrean online
+npm test             # data ayat, mesin soal (±130.000 pemeriksaan), penyimpanan, antrean online, Apps Script
 npm run test:e2e     # main sungguhan di browser ukuran HP (Playwright)
 ```
 
@@ -89,7 +112,7 @@ tahfidz-juz30/
 ├── config.js             URL Google Spreadsheet (opsional)
 ├── manifest.webmanifest  supaya bisa dipasang di layar utama HP
 ├── sw.js                 penyimpanan offline
-├── apps-script/Code.gs   penerima skor + papan peringkat di Google Spreadsheet
+├── apps-script/Code.gs   penerima skor, Rekap Santri & papan peringkat di Google Spreadsheet
 ├── css/style.css         tampilan (mobile-first, mendukung "kurangi gerak")
 ├── js/data-juz30.js      teks & terjemahan Juz 30 (dibuat otomatis, jangan diedit)
 ├── js/quiz.js            mesin 5 jenis soal + Tantangan Harian
@@ -104,7 +127,7 @@ tahfidz-juz30/
 
 ## Data & privasi
 
-Hanya nama panggilan, kelas, dan avatar yang disimpan (di `localStorage` HP, kunci `tahfidz-juz30:v1`). Jika papan online diaktifkan, nama panggilan, kelas, avatar, dan skor dikirim ke spreadsheet milik guru.
+Hanya nama panggilan, kelas, dan avatar yang disimpan (di `localStorage` HP, kunci `tahfidz-juz30:v1`). Jika spreadsheet diaktifkan, nama panggilan, kelas, avatar, skor, dan capaian hafalan (surat yang hafal, ketepatan, ayat yang sering salah) dikirim ke spreadsheet milik guru.
 
 ## Keterbatasan
 

@@ -1,5 +1,5 @@
 /* Service worker: game tetap bisa dibuka tanpa internet setelah sekali dibuka. */
-const CACHE = 'tahfidz-juz30-v1';
+const CACHE = 'tahfidz-juz30-v2';
 const FILES = ['./', 'index.html', 'config.js', 'css/style.css', 'js/data-juz30.js', 'js/quiz.js', 'js/store.js', 'js/online.js', 'js/app.js', 'manifest.webmanifest', 'icons/icon.svg', 'icons/icon-192.png'];
 
 self.addEventListener('install', e => {

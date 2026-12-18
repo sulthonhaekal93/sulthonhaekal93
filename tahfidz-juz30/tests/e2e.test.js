@@ -193,6 +193,7 @@ async function answer(page, wrong) {
   for (let k = 0; k < 5; k++) { await answer(page, false); await page.click('#next-btn'); }
   await page.waitForFunction(() => document.querySelector('#sync-msg') && document.querySelector('#sync-msg').textContent.includes('terkirim'));
   ok(posted.length === 1 && posted[0].name === 'Umar' && posted[0].mode === 'latihan' && posted[0].points > 0, 'skor dikirim ke spreadsheet');
+  ok(posted[0].snapshot && posted[0].snapshot.hafalanCount === 10 && /An-Nas/.test(posted[0].snapshot.hafalan) && posted[0].snapshot.points === posted[0].points, 'capaian hafalan ikut dikirim');
   await page.click('#s-result [data-go=board]');
   await page.waitForSelector('.board-row');
   ok((await page.textContent('#board-list')).includes('Fatimah'), 'papan online tampil dari spreadsheet');

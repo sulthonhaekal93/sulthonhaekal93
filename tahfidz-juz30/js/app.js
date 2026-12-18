@@ -439,7 +439,9 @@
     online.submit({
       app: 'tahfidz-juz30', playerId: p.id, name: p.name, kelas: p.kelas, avatar: p.avatar,
       mode: r.mode, date: r.date, points: r.points, correct: r.correct, answered,
-      surahs: r.surahs.map(n => Q.SURAH[n].name).join(', '), types: r.types.map(t => Q.TYPE_BY_ID[t].name).join(', '), time: Date.now()
+      surahs: r.surahs.map(n => Q.SURAH[n].name).join(', '), types: r.types.map(t => Q.TYPE_BY_ID[t].name).join(', '), time: Date.now(),
+      wrong: r.wrong.map(q => { const i = q.type === 'sambung' ? q.answerRef.i : q.ref.i; return `${Q.SURAH[q.ref.s].name}:${i + 1}`; }).join(', '),
+      snapshot: S.snapshot(p, r.date)
     }).then(s => {
       const el = $('#sync-msg'); if (!el || s.disabled) return;
       el.textContent = s.left ? '📶 Skor disimpan, akan dikirim ke papan kelas saat internet tersedia.' : '✅ Skor terkirim ke papan peringkat kelas!';

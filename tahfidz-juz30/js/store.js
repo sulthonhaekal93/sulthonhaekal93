@@ -171,8 +171,40 @@
     return s && s.a ? Math.round(s.c / s.a * 100) : null;
   }
 
+  /*
+   * Ringkasan capaian hafalan seorang anak, untuk tab "Rekap Santri" di spreadsheet guru.
+   * Semua nilai berupa teks/angka pendek yang mudah dibaca guru.
+   */
+  function snapshot(p, date) {
+    const order = Q.NUMS.slice().reverse(); // An-Nas dulu
+    const mastery = order.filter(n => p.bySurah[n] && p.bySurah[n].a)
+      .map(n => `${Q.SURAH[n].name} ${surahMastery(p, n)}% (${p.bySurah[n].a} soal)`);
+    const needs = order.filter(n => p.bySurah[n] && p.bySurah[n].a >= 3 && surahMastery(p, n) < 70).map(n => Q.SURAH[n].name);
+    const weak = Object.keys(p.weak).sort((a, b) => p.weak[b] - p.weak[a]).slice(0, 8).map(k => {
+      const [n, i] = k.split(':').map(Number);
+      return Q.SURAH[n] ? `${Q.SURAH[n].name}:${i + 1}` : '';
+    }).filter(Boolean);
+    const types = Q.TYPES.map(t => {
+      const x = p.byType[t.id];
+      return x && x.a ? `${t.name} ${Math.round(x.c / x.a * 100)}%` : '';
+    }).filter(Boolean);
+    return {
+      points: p.points, sessions: p.sessions,
+      accuracy: p.answered ? Math.round(p.correct / p.answered * 100) : 0,
+      streak: currentStreak(p, date), bestStreak: p.daily.best,
+      dailyCount: Object.keys(p.daily.scores).length,
+      hafalanCount: p.hafalan.length,
+      hafalan: order.filter(n => p.hafalan.includes(n)).map(n => Q.SURAH[n].name).join(', '),
+      mastery: mastery.join('; '),
+      needs: needs.join(', '),
+      weak: weak.join(', '),
+      types: types.join('; '),
+      badges: BADGES.filter(b => p.badges[b.id]).map(b => b.name).join(', ')
+    };
+  }
+
   return {
-    KEY, AVATARS, BADGES, blank, newPlayer, normalize, load, save, recordSession, checkBadges,
+    KEY, AVATARS, BADGES, snapshot, blank, newPlayer, normalize, load, save, recordSession, checkBadges,
     currentStreak, dailyDone, dayDiff, weekStart, weekPoints, localBoard, surahMastery, cleanName
   };
 });
