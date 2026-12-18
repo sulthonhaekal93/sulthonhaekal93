@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Tahfidz Juz 30 — Murojaah Seru</title>
+<meta name="claude:search" content="Game murojaah hafalan Al-Qur'an Juz 30 untuk anak di HP. Anak bermain sambung ayat, cocokkan ayat, susun ayat, urutkan ayat, dan tebak surat, mengumpulkan poin, lencana, dan hari beruntun lewat tantangan harian. Tampilan ceria hijau-oranye dengan papan peringkat. Kuis tahfidz, quiz Quran for kids.">
+<meta name="description" content="Game murojaah hafalan Al-Qur'an Juz 30 untuk anak: sambung ayat, cocokkan ayat, susun ayat, urutkan ayat, tebak surat, tantangan harian, dan papan peringkat.">
+<meta name="theme-color" content="#0f766e">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Scheherazade+New:wght@400;700&family=Fredoka:wght@500;600;700&family=Nunito:wght@600;700;800&display=swap">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div id="app">
+
+  <!-- PILIH PEMAIN -->
+  <section class="screen" id="s-players">
+    <div class="hero">
+      <div class="hero-moon">🌙</div>
+      <h1>Tahfidz Juz 30</h1>
+      <p class="arabic-sub ar">جُزْءُ عَمَّ</p>
+      <p>Murojaah hafalan jadi seru! ✨</p>
+    </div>
+    <h2 class="sec-title">Siapa yang mau murojaah?</h2>
+    <div id="player-list" class="player-list"></div>
+    <button class="btn btn-primary btn-block" data-go="new">➕ Tambah Pemain</button>
+  </section>
+
+  <!-- PEMAIN BARU / UBAH -->
+  <section class="screen" id="s-new">
+    <header class="topbar"><button class="icon-btn" data-back aria-label="Kembali">←</button><h2 id="new-title">Pemain Baru</h2></header>
+    <form id="player-form" class="card form" autocomplete="off">
+      <label>Nama panggilan
+        <input id="f-name" maxlength="20" required placeholder="contoh: Aisyah">
+      </label>
+      <label>Kelas / Kelompok <small>(boleh kosong)</small>
+        <input id="f-kelas" maxlength="20" placeholder="contoh: TPQ A">
+      </label>
+      <div class="label">Pilih teman bermainmu</div>
+      <div id="avatar-grid" class="avatar-grid"></div>
+      <button class="btn btn-primary btn-block" type="submit">Simpan ✔</button>
+    </form>
+  </section>
+
+  <!-- BERANDA -->
+  <section class="screen" id="s-home">
+    <header class="home-head">
+      <button class="me" data-go="players" aria-label="Ganti pemain"><span id="h-avatar" class="avatar-lg"></span></button>
+      <div class="me-info">
+        <div class="hello">Assalamu'alaikum,</div>
+        <div id="h-name" class="me-name"></div>
+      </div>
+      <button class="icon-btn" data-go="settings" aria-label="Pengaturan">⚙️</button>
+    </header>
+    <div class="stat-row">
+      <div class="stat"><b id="h-points">0</b><span>⭐ Poin</span></div>
+      <div class="stat"><b id="h-streak">0</b><span>🔥 Hari beruntun</span></div>
+      <div class="stat"><b id="h-hafal">0</b><span>📖 Surat hafal</span></div>
+    </div>
+
+    <button class="daily-card" id="daily-card">
+      <div class="daily-badge">☀️ TANTANGAN HARIAN</div>
+      <div id="daily-text" class="daily-text"></div>
+      <div id="daily-sub" class="daily-sub"></div>
+    </button>
+
+    <div class="menu-grid">
+      <button class="menu-card c-green" data-go="setup"><span class="mi">🎯</span><b>Latihan Bebas</b><small>Pilih surat & jenis soal</small></button>
+      <button class="menu-card c-yellow" data-go="board"><span class="mi">🏆</span><b>Peringkat</b><small>Siapa paling rajin?</small></button>
+      <button class="menu-card c-blue" data-go="hafalan"><span class="mi">📖</span><b>Hafalanku</b><small>Tandai surat yang hafal</small></button>
+      <button class="menu-card c-pink" data-go="badges"><span class="mi">🎖️</span><b>Prestasi</b><small>Lencana & catatan</small></button>
+    </div>
+    <p class="footnote">“Sebaik-baik kalian adalah yang belajar Al-Qur'an dan mengajarkannya.” (HR. Bukhari)</p>
+  </section>
+
+  <!-- PILIH LATIHAN -->
+  <section class="screen" id="s-setup">
+    <header class="topbar"><button class="icon-btn" data-back aria-label="Kembali">←</button><h2>Latihan Bebas</h2></header>
+    <div class="card">
+      <div class="step-title"><span class="step-no">1</span> Pilih surat</div>
+      <div class="quick-row">
+        <button class="chip-btn" data-pick="hafalan">📖 Hafalanku</button>
+        <button class="chip-btn" data-pick="short">An-Nas–Ad-Duha</button>
+        <button class="chip-btn" data-pick="all">Semua</button>
+        <button class="chip-btn" data-pick="none">Kosongkan</button>
+      </div>
+      <div id="surah-grid" class="surah-grid"></div>
+    </div>
+    <div class="card">
+      <div class="step-title"><span class="step-no">2</span> Pilih jenis soal</div>
+      <div id="type-grid" class="type-grid"></div>
+    </div>
+    <div class="card">
+      <div class="step-title"><span class="step-no">3</span> Jumlah soal</div>
+      <div id="count-row" class="seg"></div>
+    </div>
+    <div class="sticky-bottom">
+      <div id="setup-msg" class="setup-msg"></div>
+      <button class="btn btn-primary btn-block btn-big" id="start-btn">Mulai Murojaah 🚀</button>
+    </div>
+  </section>
+
+  <!-- SOAL -->
+  <section class="screen" id="s-quiz">
+    <header class="quiz-head">
+      <button class="icon-btn" id="quit-btn" aria-label="Keluar">✕</button>
+      <div class="progress"><div id="q-bar"></div></div>
+      <div class="q-score">⭐ <b id="q-score">0</b></div>
+    </header>
+    <div class="q-meta">
+      <span id="q-type" class="q-type"></span>
+      <span id="q-count" class="q-count"></span>
+      <span id="q-combo" class="q-combo" hidden></span>
+    </div>
+    <div id="q-body" class="q-body"></div>
+    <div id="feedback" class="feedback" hidden></div>
+  </section>
+
+  <!-- HASIL -->
+  <section class="screen" id="s-result">
+    <div id="result-body"></div>
+  </section>
+
+  <!-- PERINGKAT -->
+  <section class="screen" id="s-board">
+    <header class="topbar"><button class="icon-btn" data-back aria-label="Kembali">←</button><h2>Papan Peringkat</h2></header>
+    <div class="seg seg-src" id="board-src"></div>
+    <div class="seg" id="board-period"></div>
+    <label class="check-line" id="board-kelas-wrap" hidden><input type="checkbox" id="board-kelas"> Hanya kelas saya</label>
+    <div id="board-list" class="board-list"></div>
+  </section>
+
+  <!-- HAFALANKU -->
+  <section class="screen" id="s-hafalan">
+    <header class="topbar"><button class="icon-btn" data-back aria-label="Kembali">←</button><h2>Hafalanku</h2></header>
+    <p class="hint-text">Tandai surat yang sudah kamu hafal. Tantangan Harian akan memakai surat-surat ini. Angka % = ketepatan murojaah.</p>
+    <div class="quick-row">
+      <button class="chip-btn" data-hpick="all">Pilih semua</button>
+      <button class="chip-btn" data-hpick="none">Kosongkan</button>
+    </div>
+    <div id="hafalan-list" class="hafalan-list"></div>
+  </section>
+
+  <!-- PRESTASI -->
+  <section class="screen" id="s-badges">
+    <header class="topbar"><button class="icon-btn" data-back aria-label="Kembali">←</button><h2>Prestasi</h2></header>
+    <div id="badges-body"></div>
+  </section>
+
+  <!-- PENGATURAN -->
+  <section class="screen" id="s-settings">
+    <header class="topbar"><button class="icon-btn" data-back aria-label="Kembali">←</button><h2>Pengaturan</h2></header>
+    <div class="card">
+      <div class="step-title">🔤 Ukuran huruf Arab</div>
+      <input type="range" id="set-font" min="0.8" max="1.6" step="0.1">
+      <p class="ar font-preview" id="font-preview"></p>
+      <label class="check-line"><input type="checkbox" id="set-sound"> 🔔 Suara efek</label>
+    </div>
+    <div class="card">
+      <div class="step-title">👤 Pemain</div>
+      <div class="btn-col">
+        <button class="btn btn-light" id="edit-player">✏️ Ubah nama / avatar</button>
+        <button class="btn btn-light" data-go="players">🔄 Ganti pemain</button>
+        <button class="btn btn-danger" id="delete-player">🗑️ Hapus pemain ini</button>
+      </div>
+    </div>
+    <div class="card">
+      <div class="step-title">🏫 Papan peringkat online (untuk ustadz/guru)</div>
+      <p class="hint-text">Tempel URL Google Apps Script (berakhiran <code>/exec</code>) agar anak-anak satu kelas bisa saling berlomba dari HP masing-masing. Lihat README untuk cara membuatnya.</p>
+      <input id="set-url" placeholder="https://script.google.com/macros/s/.../exec" inputmode="url">
+      <div class="btn-row">
+        <button class="btn btn-primary" id="save-url">Tes & simpan</button>
+        <button class="btn btn-light" id="flush-btn">Kirim tertunda</button>
+      </div>
+      <p id="url-msg" class="hint-text"></p>
+    </div>
+    <p class="footnote small">Teks Al-Qur'an: Rasm Utsmani dari QuranEnc (quranenc.com) melalui paket quran-json (CC BY-SA 4.0). Terjemahan Bahasa Indonesia: QuranEnc. Audio: Syaikh Mishary Rasyid Alafasy (everyayah.com).</p>
+  </section>
+
+</div>
+<div id="toast" class="toast" hidden></div>
+<div id="modal" class="modal" hidden></div>
+
+<script src="config.js"></script>
+<script src="js/data-juz30.js"></script>
+<script src="js/quiz.js"></script>
+<script src="js/store.js"></script>
+<script src="js/online.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>

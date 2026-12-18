@@ -1,0 +1,15 @@
+{
+  "name": "tahfidz-juz30",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Game murojaah hafalan Juz 30 untuk anak (HTML/CSS/JS murni, tanpa server).",
+  "scripts": {
+    "build:data": "node tools/build-data.js",
+    "test": "node tests/data.test.js && node tests/quiz.test.js && node tests/store.test.js",
+    "test:e2e": "node tests/e2e.test.js",
+    "start": "npx --yes http-server -p 8080 -c-1 ."
+  },
+  "devDependencies": {
+    "quran-json": "3.1.2"
+  }
+}
